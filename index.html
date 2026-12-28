@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DRAW3D — منظومة المستقبل</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg-0: #06111f;
+      --bg-1: #0b1e35;
+      --bg-2: #122d4d;
+      --surface: rgba(15, 34, 58, 0.78);
+      --surface-hover: rgba(23, 50, 84, 0.94);
+      --surface-solid: #0c1f35;
+      --border: rgba(125, 179, 255, 0.22);
+      --border-strong: rgba(245, 158, 11, 0.74);
+      --text-main: #f3f7fc;
+      --text-muted: #9eb4cc;
+      --accent: #f59e0b;
+      --accent-2: #38bdf8;
+      --accent-glow: rgba(245, 158, 11, 0.34);
+      --header-bg: rgba(7, 19, 34, 0.9);
+      --footer-bg: rgba(7, 19, 34, 0.94);
+      --badge-bg: rgba(245, 158, 11, 0.16);
+      --badge-text: #fcd34d;
+      --icon-hue: 0deg;
+      --icon-sat: 1.18;
+      --icon-bright: 1.06;
+      --shadow-card: 0 10px 26px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      --font-sans: "Cairo", "Tajawal", "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%; height: 100dvh;
+      overflow: hidden;
+      font-family: var(--font-sans);
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 18% 12%, color-mix(in srgb, var(--accent-2) 22%, transparent), transparent 42%),
+        radial-gradient(circle at 84% 88%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 45%),
+        linear-gradient(155deg, var(--bg-0) 0%, var(--bg-1) 50%, var(--bg-2) 100%);
+      transition: background 0.35s ease, color 0.3s ease;
+    }
+
+    /* ================= HOME SHELL (FIXED ZERO SCROLL) ================= */
+    .home-shell {
+      position: relative; z-index: 1;
+      display: flex; flex-direction: column;
+      width: 100vw; height: 100dvh;
+      overflow: hidden;
+    }
+
+    .app-header {
+      flex: 0 0 auto;
+      height: clamp(60px, 9.4vh, 78px);
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding: 0 clamp(14px, 2.4vw, 30px);
+      background: var(--header-bg);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28);
+    }
+    .header-slot-right { display: flex; justify-content: flex-start; }
+    .header-slot-left { display: flex; justify-content: flex-end; }
+
+    .brand-center {
+      display: flex; align-items: center; gap: clamp(9px, 1.3vw, 14px);
+      user-select: none; direction: ltr;
+    }
+    .brand-logo-3d {
+      width: clamp(40px, 5.8vh, 54px); height: clamp(40px, 5.8vh, 54px);
+      filter: hue-rotate(var(--icon-hue)) saturate(var(--icon-sat)) brightness(var(--icon-bright)) drop-shadow(0 6px 14px var(--accent-glow));
+      transition: transform 0.32s cubic-bezier(.22,1,.36,1);
+    }
+    .brand-center:hover .brand-logo-3d { transform: translateY(-2px) scale(1.06) rotateZ(-3deg); }
+    .brand-title {
+      font-size: clamp(1.2rem, 2.8vh, 1.75rem);
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      background: linear-gradient(135deg, #ffffff 10%, var(--accent-2) 52%, var(--accent) 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      line-height: 1;
+    }
+
+    .icon-btn-3d {
+      position: relative;
+      width: clamp(42px, 6vh, 52px); height: clamp(42px, 6vh, 52px);
+      border-radius: 15px;
+      border: 1px solid var(--border);
+      background: linear-gradient(145deg, rgba(255,255,255,0.14), rgba(255,255,255,0.03));
+      box-shadow: 0 7px 16px rgba(0,0,0,0.32), inset 0 1px 0 rgba(255,255,255,0.24);
+      display: grid; place-items: center;
+      cursor: pointer; padding: 6px;
+      transition: transform 0.24s ease, border-color 0.24s ease, box-shadow 0.24s ease;
+    }
+    .icon-btn-3d:hover { transform: translateY(-3px) scale(1.07); border-color: var(--border-strong); box-shadow: 0 12px 24px rgba(0,0,0,0.4), 0 0 16px var(--accent-glow); }
+    .icon-btn-3d svg { width: 100%; height: 100%; filter: hue-rotate(var(--icon-hue)) saturate(var(--icon-sat)) brightness(var(--icon-bright)); transition: transform 0.35s ease; }
+    .icon-btn-3d.settings-btn:hover svg { transform: rotate(45deg); }
+
+    .notif-dot {
+      position: absolute; top: 4px; right: 4px;
+      min-width: 17px; height: 17px; padding: 0 4px;
+      border-radius: 99px; background: #ef4444; color: #fff;
+      font-size: 0.64rem; font-weight: 800;
+      display: grid; place-items: center;
+      box-shadow: 0 0 0 2px var(--header-bg);
+    }
+
+    /* PERFECTLY BALANCED 3x3 FIXED GRID (ICON + TITLE ONLY) */
+    .cards-stage {
+      flex: 1 1 auto; min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: clamp(10px, 1.8vh, 22px);
+      padding: clamp(12px, 2.2vh, 26px) clamp(12px, 2.6vw, 34px);
+      max-width: 1180px; width: 100%; margin: 0 auto;
+      overflow: hidden;
+    }
+
+    .tile-card {
+      position: relative;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+      gap: clamp(8px, 1.4vh, 14px);
+      padding: clamp(10px, 1.8vh, 20px) clamp(8px, 1.2vw, 16px);
+      border-radius: clamp(16px, 2.5vh, 24px);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      box-shadow: var(--shadow-card);
+      cursor: pointer; overflow: hidden; min-height: 0; min-width: 0;
+      color: var(--text-main); font-family: inherit;
+      transition: transform 0.24s cubic-bezier(.22,1,.36,1), border-color 0.24s ease, box-shadow 0.24s ease, background 0.24s ease;
+    }
+    .tile-card::before {
+      content: ""; position: absolute; inset: 0;
+      background: radial-gradient(circle at 50% 0%, rgba(255,255,255,0.16), transparent 62%);
+      pointer-events: none;
+    }
+    .tile-card:hover {
+      transform: translateY(-5px) scale(1.02);
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+      box-shadow: 0 18px 34px rgba(0,0,0,0.44), 0 0 22px var(--accent-glow);
+    }
+    .tile-card.featured {
+      border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+    }
+    .tile-icon-wrap {
+      width: clamp(46px, 9.2vh, 88px); height: clamp(46px, 9.2vh, 88px);
+      display: grid; place-items: center; flex: 0 0 auto;
+      transition: transform 0.3s cubic-bezier(.22,1,.36,1);
+    }
+    .tile-card:hover .tile-icon-wrap { transform: translateY(-4px) scale(1.08); }
+    .tile-icon-wrap svg {
+      width: 100%; height: 100%;
+      filter: hue-rotate(var(--icon-hue)) saturate(var(--icon-sat)) brightness(var(--icon-bright)) drop-shadow(0 9px 14px rgba(0,0,0,0.42));
+    }
+    .tile-title {
+      font-size: clamp(0.76rem, 2vh, 1.1rem);
+      font-weight: 800; line-height: 1.25; margin: 0;
+      color: var(--text-main);
+      max-width: 96%;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    .app-footer {
+      flex: 0 0 auto;
+      height: clamp(34px, 5vh, 44px);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 clamp(14px, 2.4vw, 30px);
+      background: var(--footer-bg);
+      border-top: 1px solid var(--border);
+      font-size: clamp(0.7rem, 1.4vh, 0.88rem); font-weight: 700;
+    }
+    .footer-right { display: flex; align-items: center; gap: 7px; color: var(--accent); }
+    .footer-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    .footer-left { color: var(--text-muted); letter-spacing: 0.06em; direction: ltr; }
+
+    /* ================= FULLSCREEN PROJECTS PAGE (NO POPUP) ================= */
+    .fullpage-view {
+      position: fixed; inset: 0; z-index: 35;
+      display: none; flex-direction: column;
+      background:
+        radial-gradient(circle at 15% 15%, color-mix(in srgb, var(--accent-2) 18%, transparent), transparent 45%),
+        radial-gradient(circle at 85% 85%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 45%),
+        linear-gradient(155deg, var(--bg-0) 0%, var(--bg-1) 50%, var(--bg-2) 100%);
+      overflow: hidden;
+    }
+    .fullpage-view.open { display: flex; }
+    .fp-header {
+      flex: 0 0 auto;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px clamp(14px, 2.4vw, 28px);
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .fp-title { margin: 0; font-size: clamp(1rem, 2.2vh, 1.35rem); font-weight: 800; }
+    .fp-body {
+      flex: 1 1 auto; overflow-y: auto;
+      padding: clamp(14px, 2.4vw, 28px);
+      max-width: 1180px; width: 100%; margin: 0 auto;
+    }
+    .proj-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .proj-card {
+      display: flex; flex-direction: column; gap: 10px;
+      padding: 18px; border-radius: 18px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .proj-card:hover { transform: translateY(-3px); border-color: var(--border-strong); }
+    .proj-card.add-new {
+      border-style: dashed; border-color: var(--border-strong);
+      align-items: center; justify-content: center; text-align: center;
+      cursor: pointer; min-height: 150px;
+    }
+    .proj-form-box {
+      margin-top: 16px; padding: 18px; border-radius: 18px;
+      border: 1px solid var(--border-strong); background: var(--surface);
+      display: none;
+    }
+    .proj-form-box.open { display: block; }
+    .ui-input {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: rgba(0,0,0,0.28);
+      color: var(--text-main); font-family: inherit; font-size: 0.9rem;
+    }
+
+    /* ================= FULLSCREEN 3D VIEWER ================= */
+    .viewer-screen {
+      position: fixed; inset: 0; z-index: 45;
+      background: #071321; display: none;
+    }
+    .viewer-screen.open { display: block; }
+    #viewport { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; }
+    #viewport:active { cursor: grabbing; }
+
+    .labels-layer { position: absolute; inset: 0; pointer-events: none; z-index: 46; overflow: hidden; }
+    .label-pin {
+      position: absolute; transform: translate(-50%, -100%);
+      background: rgba(6, 17, 31, 0.86);
+      border: 1px solid rgba(125, 179, 255, 0.45);
+      color: #f8fafc; padding: 1px 6px; border-radius: 6px;
+      font-size: 0.65rem; font-weight: 800; white-space: nowrap;
+    }
+    .label-pin.future { border-color: rgba(251, 191, 36, 0.6); color: #fde68a; }
+    .label-pin.fire { border-color: rgba(239, 68, 68, 0.8); color: #fca5a5; }
+    .label-pin.bldg { border-color: rgba(52, 211, 153, 0.65); color: #a7f3d0; }
+
+    .v-topbar {
+      position: absolute; top: 8px; right: 8px; left: 8px; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 5px 8px; border-radius: 12px;
+      background: rgba(7, 19, 34, 0.85); backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+    }
+    .v-strips-wrap { display: flex; align-items: center; gap: 6px; }
+    .v-btn {
+      padding: 6px 12px; border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.08); color: #f3f7fc;
+      font-family: inherit; font-size: 0.78rem; font-weight: 700;
+      cursor: pointer; transition: 0.18s; white-space: nowrap;
+    }
+    .v-btn:hover { border-color: var(--accent); background: rgba(255,255,255,0.14); }
+    .v-btn.active { background: var(--accent); color: #08121e; border-color: var(--accent); }
+    .v-btn.back { background: rgba(239,68,68,0.2); border-color: rgba(239,68,68,0.55); color: #fecaca; }
+
+    .strip-toggle {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 5px 11px; border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.08); color: #f3f7fc;
+      font-family: inherit; font-size: 0.73rem; font-weight: 800;
+      cursor: pointer; transition: 0.18s; white-space: nowrap;
+    }
+    .strip-toggle.open, .strip-toggle:hover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, rgba(7,19,34,0.9)); }
+
+    .strip-dropdown {
+      position: absolute; top: 52px; right: 8px; left: 8px; z-index: 49;
+      display: none; max-width: 760px; margin: 0 auto;
+      max-height: calc(100dvh - 108px); overflow-y: auto;
+      background: rgba(7, 19, 34, 0.94); backdrop-filter: blur(14px);
+      border: 1px solid var(--border-strong); border-radius: 13px;
+      padding: 10px 12px; box-shadow: 0 14px 36px rgba(0,0,0,0.55);
+    }
+    .strip-dropdown.open { display: block; }
+    .ctrl-head { font-size: 0.79rem; font-weight: 800; color: var(--accent); margin: 0 0 8px; }
+    .views-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; }
+    .layers-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 4px 14px; }
+    .layer-row { display: flex; align-items: center; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 0.75rem; cursor: pointer; }
+    .layer-left { display: flex; align-items: center; gap: 6px; }
+    .sw { width: 10px; height: 10px; border-radius: 3px; }
+    .slider-grp { font-size: 0.73rem; color: var(--text-muted); }
+    .slider-grp input { width: 100%; accent-color: var(--accent); }
+
+    .inspector {
+      position: absolute; bottom: 44px; left: 10px;
+      width: min(300px, 84vw); z-index: 48;
+      background: rgba(7, 19, 34, 0.92); backdrop-filter: blur(12px);
+      border: 1px solid var(--border-strong); border-radius: 14px;
+      padding: 11px 13px; display: none;
+    }
+    .inspector.show { display: block; }
+    .insp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; font-size: 0.76rem; color: var(--text-muted); margin-top: 6px; }
+    .insp-grid strong { color: #f8fafc; }
+
+    .v-footer {
+      position: absolute; bottom: 0; right: 0; left: 0; height: 34px; z-index: 47;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 14px;
+      background: rgba(5, 14, 26, 0.9); border-top: 1px solid var(--border);
+      font-size: 0.72rem; font-weight: 700; color: var(--text-muted);
+    }
+
+    /* ================= DRAWERS & MODALS ================= */
+    .overlay-backdrop {
+      position: fixed; inset: 0; background: rgba(2, 8, 17, 0.75);
+      backdrop-filter: blur(5px); z-index: 60; opacity: 0; pointer-events: none; transition: 0.25s;
+    }
+    .overlay-backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .drawer {
+      position: fixed; top: 0; bottom: 0; width: min(400px, 92vw);
+      background: var(--surface-solid); z-index: 70;
+      display: flex; flex-direction: column;
+      transition: transform 0.3s cubic-bezier(.22,1,.36,1);
+    }
+    .settings-drawer { left: 0; border-right: 1px solid var(--border); transform: translateX(-105%); }
+    .notif-drawer { right: 0; border-left: 1px solid var(--border); transform: translateX(105%); }
+    .drawer.open { transform: translateX(0); }
+
+    .d-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+    .d-head h2 { margin: 0; font-size: 1.02rem; font-weight: 800; }
+    .close-btn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: var(--text-main); font-size: 1.2rem; cursor: pointer; }
+    .d-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 9px; }
+
+    .accordion-item { border: 1px solid var(--border); border-radius: 13px; background: rgba(255,255,255,0.04); overflow: hidden; }
+    .accordion-item.open { border-color: var(--border-strong); }
+    .accordion-trigger {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 13px; background: transparent; border: 0;
+      color: var(--text-main); font-family: inherit; font-size: 0.9rem; font-weight: 700; cursor: pointer;
+    }
+    .accordion-panel { display: none; padding: 4px 13px 13px; border-top: 1px dashed var(--border); font-size: 0.82rem; color: var(--text-muted); }
+    .accordion-item.open .accordion-panel { display: block; }
+    .themes-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+    .theme-btn {
+      display: flex; align-items: center; gap: 7px; padding: 7px 9px;
+      border-radius: 10px; border: 1.5px solid var(--border);
+      background: rgba(0,0,0,0.2); color: var(--text-main);
+      font-family: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .theme-btn.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-glow); }
+    .orb { width: 20px; height: 20px; border-radius: 50%; flex: 0 0 auto; border: 2px solid rgba(255,255,255,0.5); }
+
+    .app-modal {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -48%) scale(0.95);
+      width: min(820px, 94vw); max-height: 86dvh;
+      background: var(--surface-solid); border: 1px solid var(--border-strong);
+      border-radius: 20px; z-index: 80;
+      display: flex; flex-direction: column; opacity: 0; pointer-events: none; transition: 0.24s; overflow: hidden;
+    }
+    .app-modal.open { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
+    .m-body { padding: 14px 16px; overflow-y: auto; flex: 1; font-size: 0.86rem; line-height: 1.55; }
+    .chip-badge { font-size: 0.7rem; font-weight: 800; padding: 2px 9px; border-radius: 99px; background: var(--badge-bg); color: var(--badge-text); border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent); }
+
+    table.fac-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; margin-top: 8px; }
+    .fac-table th, .fac-table td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: right; }
+    .fac-table th { color: var(--accent); background: rgba(255,255,255,0.04); position: sticky; top: 0; }
+    .item-card { padding: 11px 12px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.04); }
+
+    .toast {
+      position: fixed; bottom: 52px; left: 50%; transform: translateX(-50%) translateY(18px);
+      background: var(--surface-solid); border: 1px solid var(--accent); color: var(--text-main);
+      padding: 8px 16px; border-radius: 99px; font-size: 0.8rem; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: 0.24s; z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <!-- ================= FIXED ZERO-SCROLL HOME SCREEN ================= -->
+  <div class="home-shell">
+    <header class="app-header">
+      <div class="header-slot-right">
+        <button class="icon-btn-3d" id="openNotifBtn" aria-label="الإشعارات">
+          <svg viewBox="0 0 64 64" fill="none">
+            <defs><linearGradient id="bg1" x1="12" y1="8" x2="52" y2="54" gradientUnits="userSpaceOnUse"><stop stop-color="#fde047"/><stop offset="0.5" stop-color="#f59e0b"/><stop offset="1" stop-color="#b45309"/></linearGradient></defs>
+            <circle cx="32" cy="10" r="4.5" fill="#f59e0b"/>
+            <path d="M32 12C21 12 15 20.5 15 31V41L10 47.5C9 48.8 10 51 11.7 51H52.3C54 51 55 48.8 54 47.5L49 41V31C49 20.5 43 12 32 12Z" fill="url(#bg1)"/>
+            <path d="M25.5 51C26 55.2 28.8 58 32 58C35.2 58 38 55.2 38.5 51H25.5Z" fill="#92400e"/>
+          </svg>
+          <span class="notif-dot" id="notifCount">2</span>
+        </button>
+      </div>
+
+      <!-- NEW SLEEK 3D ISOMETRIC LOGO FOR DRAW3D -->
+      <div class="brand-center">
+        <svg class="brand-logo-3d" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="d3top" x1="32" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#67e8f9"/>
+              <stop offset="100%" stop-color="#0284c7"/>
+            </linearGradient>
+            <linearGradient id="d3left" x1="8" y1="18" x2="32" y2="58" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#1d4ed8"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </linearGradient>
+            <linearGradient id="d3right" x1="32" y1="18" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#fde047"/>
+              <stop offset="100%" stop-color="#d97706"/>
+            </linearGradient>
+          </defs>
+          <!-- Outer Hexagon Cube -->
+          <polygon points="32,5 56,19 32,33 8,19" fill="url(#d3top)"/>
+          <polygon points="8,19 32,33 32,59 8,45" fill="url(#d3left)"/>
+          <polygon points="56,19 32,33 32,59 56,45" fill="url(#d3right)"/>
+          <!-- Crisp Isometric Drafting Lines / 3D Axes -->
+          <path d="M32 33V14M32 33L16 42M32 33L48 42" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round" opacity="0.92"/>
+          <circle cx="32" cy="14" r="3.4" fill="#fef08a"/>
+          <circle cx="16" cy="42" r="3.4" fill="#7dd3fc"/>
+          <circle cx="48" cy="42" r="3.4" fill="#ffffff"/>
+          <circle cx="32" cy="33" r="4.2" fill="#0f172a" stroke="#ffffff" stroke-width="2.2"/>
+        </svg>
+        <span class="brand-title">DRAW3D</span>
+      </div>
+
+      <div class="header-slot-left">
+        <button class="icon-btn-3d settings-btn" id="openSettingsBtn" aria-label="الإعدادات">
+          <svg viewBox="0 0 64 64" fill="none">
+            <defs>
+              <linearGradient id="gg1" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse"><stop stop-color="#67e8f9"/><stop offset="0.5" stop-color="#0ea5e9"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient>
+              <linearGradient id="gg2" x1="20" y1="20" x2="44" y2="44" gradientUnits="userSpaceOnUse"><stop stop-color="#fde68a"/><stop offset="1" stop-color="#f59e0b"/></linearGradient>
+            </defs>
+            <path d="M28.5 6H35.5L37.4 13.6C39.7 14.3 41.8 15.3 43.8 16.6L50.8 13.2L55.7 18.1L52.3 25.1C53.6 27.1 54.6 29.2 55.3 31.5L60 33.4V40.4L52.4 42.3C51.7 44.6 50.7 46.7 49.4 48.7L52.8 55.7L47.9 60.6L40.9 57.2C38.9 58.5 36.8 59.5 34.5 60.2L28.5 58L26.6 50.4C24.3 49.7 22.2 48.7 20.2 47.4L13.2 50.8L8.3 45.9L11.7 38.9C10.4 36.9 9.4 34.8 8.7 32.5L4 30.6V23.6L11.6 21.7C12.3 19.4 13.3 17.3 14.6 15.3L11.2 8.3L16.1 3.4L23.1 6.8C25.1 5.5 27.2 4.5 28.5 6Z" transform="translate(0,-1) scale(0.96) translate(1.3,1.3)" fill="url(#gg1)"/>
+            <circle cx="32" cy="32" r="13.5" fill="#082f49"/><circle cx="32" cy="32" r="9" fill="url(#gg2)"/><circle cx="32" cy="32" r="4" fill="#082f49"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="cards-stage" id="cardsGrid"></main>
+
+    <footer class="app-footer">
+      <div class="footer-right"><span class="footer-dot"></span><span>منظومة المستقبل</span></div>
+      <div class="footer-left">DRAW3D</div>
+    </footer>
+  </div>
+
+  <!-- ================= FULLSCREEN PROJECTS PAGE (NO POPUP) ================= -->
+  <section class="fullpage-view" id="projectsPage" aria-label="صفحة المشاريع">
+    <div class="fp-header">
+      <button class="v-btn back" id="closeProjectsPageBtn">← الرئيسية</button>
+      <h2 class="fp-title">المشاريع</h2>
+      <button class="v-btn active" id="toggleAddProjFormBtn">+ إضافة مشروع</button>
+    </div>
+    <div class="fp-body">
+      <div class="proj-grid" id="projectsGrid"></div>
+
+      <div class="proj-form-box" id="addProjectForm">
+        <div style="font-weight:800;font-size:1rem;margin-bottom:10px;color:var(--accent);">استيراد مشروع جديد (PDF / صورة / DXF)</div>
+        <div style="display:grid;gap:10px;">
+          <input type="text" id="newProjName" class="ui-input" placeholder="اسم المشروع (اختياري — يُؤخذ من اسم الملف)" />
+          <input type="file" id="newProjFile" accept=".pdf,.png,.jpg,.jpeg,.dxf" style="color:var(--text-muted);font-size:0.86rem;" />
+          <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+            <button type="button" class="v-btn" id="cancelNewProjBtn">إلغاء</button>
+            <button type="button" class="v-btn active" id="confirmNewProjBtn">استيراد وتجسيد 3D</button>
+          </div>
+          <div id="importStatus" style="font-size:0.82rem;color:var(--accent-2);font-weight:700;"></div>
+        </div>
+      </div>
+    </div>
+    <footer class="app-footer">
+      <div class="footer-right"><span class="footer-dot"></span><span>منظومة المستقبل</span></div>
+      <div class="footer-left">DRAW3D</div>
+    </footer>
+  </section>
+
+  <!-- ================= FULLSCREEN 3D VIEWER ================= -->
+  <section class="viewer-screen" id="viewerScreen" aria-label="العارض ثلاثي الأبعاد">
+    <div id="viewport"></div>
+    <div class="labels-layer" id="labelsLayer"></div>
+
+    <div class="v-topbar">
+      <button class="v-btn back" id="backHomeBtn">← المشاريع</button>
+      <div class="v-strips-wrap">
+        <button class="strip-toggle" id="vViewsStripBtn" type="button">▾ زوايا العرض</button>
+        <button class="strip-toggle" id="vToggleCtrlBtn" type="button">▾ الطبقات والتحكم</button>
+      </div>
+    </div>
+
+    <div class="strip-dropdown" id="vViewsStrip">
+      <div class="ctrl-head">زوايا العرض (تطوى تلقائياً بعد الاختيار)</div>
+      <div class="views-grid">
+        <button class="v-btn active" id="vWideBtn">منظور واسع (الكل)</button>
+        <button class="v-btn" id="vIsoBtn">منظور 3D</button>
+        <button class="v-btn" id="vTopBtn">من فوق (Plan)</button>
+        <button class="v-btn" id="vTanksBtn">الخزانات</button>
+        <button class="v-btn" id="vGantryBtn">التحميل</button>
+        <button class="v-btn" id="vEarthBtn">التأريض والصواعق</button>
+        <button class="v-btn" id="vAutoBtn">دوران تلقائي</button>
+      </div>
+    </div>
+
+    <aside class="strip-dropdown" id="vControls">
+      <div class="ctrl-head">الطبقات والتحكم (تطوى تلقائياً بعد الاختيار)</div>
+      <div class="layers-grid">
+        <label class="layer-row"><span class="layer-left"><span class="sw" style="background:#0284c7;"></span>الخزانات الحالية (1–5)</span><input type="checkbox" data-layer="existingTanks" checked /></label>
+        <label class="layer-row"><span class="layer-left"><span class="sw" style="background:#cbd5e1;"></span>المستقبلية (6–13)</span><input type="checkbox" data-layer="futureTanks" checked /></label>
+        <label class="layer-row"><span class="layer-left"><span class="sw" style="background:#f59e0b;"></span>منصات التحميل (17–21)</span><input type="checkbox" data-layer="gantries" checked /></label>
+        <label class="layer-row"><span class="layer-left"><span class="sw" style="background:#10b981;"></span>المباني وغرف المضخات</span><input type="checkbox" data-layer="buildings" checked /></label>
+        <label class="layer-row"><span class="layer-left"><span class="sw" style="background:#22c55e;"></span>المساحات الخضراء</span><input type="checkbox" data-layer="greenAreas" checked /></label>
+        <label class="layer-row"><span class="layer-left"><span class="sw" style="background:#ef4444;"></span>شبكة التأريض (50mm²)</span><input type="checkbox" data-layer="earthing" checked /></label>
+        <label class="layer-row"><span class="layer-left"><span class="sw" style="background:#22d3ee;"></span>مخاريط الصواعق (ESE)</span><input type="checkbox" data-layer="eseCones" checked /></label>
+        <label class="layer-row"><span class="layer-left"><span class="sw" style="background:#64748b;"></span>FUTURE PLAN</span><input type="checkbox" data-layer="futureArea" checked /></label>
+        <label class="layer-row"><span class="layer-left"><span class="sw" style="background:#38bdf8;"></span>الأرقام والتسميات</span><input type="checkbox" id="vLabelsToggle" checked /></label>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:8px 14px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);">
+        <div class="slider-grp">مقياس الارتفاع (Z): <strong id="zScaleVal">1.0×</strong><input type="range" id="zScaleRange" min="0.5" max="2.2" step="0.1" value="1" /></div>
+        <div class="slider-grp">شفافية الخزانات: <strong id="tankOpVal">100%</strong><input type="range" id="tankOpRange" min="30" max="100" step="5" value="100" /></div>
+        <div class="slider-grp">شفافية المخطط المرفوع: <strong id="ovOpVal">55%</strong><input type="range" id="ovOpRange" min="0" max="100" value="55" /></div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button class="v-btn" id="vUploadOverlayBtn">إسقاط صورة / DXF</button>
+        <input type="file" id="vFileInput" hidden accept=".png,.jpg,.jpeg,.dxf" />
+        <button class="v-btn" id="vDoneCtrlBtn" style="margin-right:auto;border-color:var(--accent);">تم (طي)</button>
+      </div>
+    </aside>
+
+    <div class="inspector" id="inspector">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+        <strong id="inspTitle" style="font-size:0.88rem;">—</strong>
+        <span class="chip-badge" id="inspStatus">—</span>
+      </div>
+      <div class="insp-grid" id="inspGrid"></div>
+    </div>
+
+    <div class="v-footer">
+      <span style="color:var(--accent);">منظومة المستقبل</span>
+      <span style="direction:ltr;">DRAW3D</span>
+    </div>
+  </section>
+
+  <!-- ================= DRAWERS & MODALS ================= -->
+  <div class="overlay-backdrop" id="backdrop"></div>
+
+  <aside class="drawer settings-drawer" id="settingsDrawer">
+    <div class="d-head"><h2>⚙️ الإعدادات</h2><button class="close-btn" id="closeSettingsBtn">×</button></div>
+    <div class="d-body">
+      <div class="accordion-item">
+        <button class="accordion-trigger" type="button"><span>🎨 الثيمات والمظهر (تتفاعل مع الأيقونات)</span><span>▼</span></button>
+        <div class="accordion-panel"><div class="themes-grid" id="themesGrid"></div></div>
+      </div>
+      <div class="accordion-item">
+        <button class="accordion-trigger" type="button"><span>📐 وحدات القياس والإعدادات الهندسية</span><span>▼</span></button>
+        <div class="accordion-panel">
+          <div style="padding:5px 0;">الوحدة القياسية: <strong style="color:var(--accent);">متر (METER)</strong></div>
+          <div>حجم اللوحة: <strong>A3 — Sheet 1/1</strong></div>
+        </div>
+      </div>
+      <div class="accordion-item">
+        <button class="accordion-trigger" type="button"><span>⚡ ألوان طبقات التأريض والصواعق</span><span>▼</span></button>
+        <div class="accordion-panel">
+          <div style="display:grid;gap:6px;margin-top:6px;">
+            <div>🔴 EARTH MAIN CONDUCTOR 50mm²</div>
+            <div>🩷 EARTH BRANCH CONDUCTOR</div>
+            <div>🟢 ESE CONDUCTOR 50mm²</div>
+            <div>⚫ MAIN EARTH BARE COPPER 50mm²</div>
+          </div>
+        </div>
+      </div>
+      <div class="accordion-item">
+        <button class="accordion-trigger" type="button"><span>ℹ️ حول DRAW3D ومنظومة المستقبل</span><span>▼</span></button>
+        <div class="accordion-panel">
+          <p style="margin:6px 0;color:var(--text-main);font-weight:700;">تطوير: مهندس / محمد مصطفى بله</p>
+          <p style="margin:0;">منصة <strong>DRAW3D</strong> ضمن <strong>منظومة المستقبل</strong> لتحويل مخططات المستودعات البترولية والهندسية إلى نماذج 3D تفاعلية.</p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <aside class="drawer notif-drawer" id="notifDrawer">
+    <div class="d-head"><h2>🔔 الإشعارات</h2><button class="close-btn" id="closeNotifBtn">×</button></div>
+    <div class="d-body" id="notifList"></div>
+  </aside>
+
+  <div class="app-modal" id="appModal">
+    <div class="d-head"><h2 id="modalTitle">—</h2><button class="close-btn" id="closeModalBtn">×</button></div>
+    <div class="m-body" id="modalBody"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ---------- THEMES ----------
+    const THEMES = [
+      { id: "petroleum", name: "الأزرق البترولي", swatch: "linear-gradient(135deg,#0b1e35 45%,#f59e0b 100%)", vars: { "--bg-0": "#06111f", "--bg-1": "#0b1e35", "--bg-2": "#122d4d", "--surface": "rgba(15,34,58,0.78)", "--surface-hover": "rgba(23,50,84,0.94)", "--surface-solid": "#0c1f35", "--border": "rgba(125,179,255,0.22)", "--border-strong": "rgba(245,158,11,0.74)", "--text-main": "#f3f7fc", "--text-muted": "#9eb4cc", "--accent": "#f59e0b", "--accent-2": "#38bdf8", "--accent-glow": "rgba(245,158,11,0.34)", "--header-bg": "rgba(7,19,34,0.9)", "--footer-bg": "rgba(7,19,34,0.94)", "--badge-bg": "rgba(245,158,11,0.16)", "--badge-text": "#fcd34d", "--icon-hue": "0deg", "--icon-sat": "1.18", "--icon-bright": "1.06" } },
+      { id: "emerald", name: "الطاقة الخضراء", swatch: "linear-gradient(135deg,#062c22 45%,#10b981 100%)", vars: { "--bg-0": "#031a15", "--bg-1": "#062f26", "--bg-2": "#0d4a3a", "--surface": "rgba(9,48,39,0.78)", "--surface-hover": "rgba(14,68,55,0.94)", "--surface-solid": "#093027", "--border": "rgba(52,211,153,0.26)", "--border-strong": "rgba(45,212,191,0.74)", "--text-main": "#ecfdf5", "--text-muted": "#99d4c2", "--accent": "#2dd4bf", "--accent-2": "#4ade80", "--accent-glow": "rgba(45,212,191,0.35)", "--header-bg": "rgba(4,24,19,0.9)", "--footer-bg": "rgba(4,24,19,0.94)", "--badge-bg": "rgba(45,212,191,0.16)", "--badge-text": "#99f6e4", "--icon-hue": "140deg", "--icon-sat": "1.2", "--icon-bright": "1.06" } },
+      { id: "desert", name: "رمال الصحراء", swatch: "linear-gradient(135deg,#2b1c10 45%,#fbbf24 100%)", vars: { "--bg-0": "#1a110a", "--bg-1": "#2b1c10", "--bg-2": "#442c19", "--surface": "rgba(52,34,20,0.82)", "--surface-hover": "rgba(72,48,28,0.94)", "--surface-solid": "#301f12", "--border": "rgba(251,191,36,0.26)", "--border-strong": "rgba(245,158,11,0.8)", "--text-main": "#fffbeb", "--text-muted": "#d6be9c", "--accent": "#fbbf24", "--accent-2": "#fb923c", "--accent-glow": "rgba(251,191,36,0.35)", "--header-bg": "rgba(25,16,9,0.9)", "--footer-bg": "rgba(25,16,9,0.94)", "--badge-bg": "rgba(251,191,36,0.18)", "--badge-text": "#fde68a", "--icon-hue": "-18deg", "--icon-sat": "1.22", "--icon-bright": "1.08" } },
+      { id: "daylight", name: "النهار الصناعي", swatch: "linear-gradient(135deg,#e2e8f0 45%,#0284c7 100%)", vars: { "--bg-0": "#eef3f8", "--bg-1": "#e1eaf3", "--bg-2": "#cfdce9", "--surface": "rgba(255,255,255,0.88)", "--surface-hover": "rgba(255,255,255,0.98)", "--surface-solid": "#f8fafc", "--border": "rgba(15,23,42,0.12)", "--border-strong": "rgba(2,132,199,0.68)", "--text-main": "#0f172a", "--text-muted": "#475569", "--accent": "#0284c7", "--accent-2": "#f59e0b", "--accent-glow": "rgba(2,132,199,0.25)", "--header-bg": "rgba(248,250,252,0.92)", "--footer-bg": "rgba(241,245,249,0.96)", "--badge-bg": "rgba(2,132,199,0.12)", "--badge-text": "#0369a1", "--icon-hue": "10deg", "--icon-sat": "1.12", "--icon-bright": "0.98" } },
+      { id: "ember", name: "الكربون الناري", swatch: "linear-gradient(135deg,#1c1917 45%,#f97316 100%)", vars: { "--bg-0": "#0f0d0c", "--bg-1": "#1c1917", "--bg-2": "#31201a", "--surface": "rgba(38,28,25,0.84)", "--surface-hover": "rgba(56,39,33,0.95)", "--surface-solid": "#241b18", "--border": "rgba(249,115,22,0.26)", "--border-strong": "rgba(239,68,68,0.72)", "--text-main": "#fff7ed", "--text-muted": "#d6b8a8", "--accent": "#f97316", "--accent-2": "#ef4444", "--accent-glow": "rgba(249,115,22,0.36)", "--header-bg": "rgba(17,13,12,0.92)", "--footer-bg": "rgba(17,13,12,0.95)", "--badge-bg": "rgba(249,115,22,0.18)", "--badge-text": "#fdba74", "--icon-hue": "-35deg", "--icon-sat": "1.28", "--icon-bright": "1.06" } },
+      { id: "cyber", name: "السايبر الأزرق", swatch: "linear-gradient(135deg,#081430 45%,#00e5ff 100%)", vars: { "--bg-0": "#040a1a", "--bg-1": "#081736", "--bg-2": "#0d285c", "--surface": "rgba(10,29,66,0.8)", "--surface-hover": "rgba(15,43,94,0.94)", "--surface-solid": "#0b2047", "--border": "rgba(0,229,255,0.28)", "--border-strong": "rgba(0,229,255,0.8)", "--text-main": "#ecfeff", "--text-muted": "#8ecae6", "--accent": "#00e5ff", "--accent-2": "#60a5fa", "--accent-glow": "rgba(0,229,255,0.38)", "--header-bg": "rgba(4,12,30,0.9)", "--footer-bg": "rgba(4,12,30,0.94)", "--badge-bg": "rgba(0,229,255,0.16)", "--badge-text": "#67e8f9", "--icon-hue": "185deg", "--icon-sat": "1.35", "--icon-bright": "1.1" } },
+      { id: "royal", name: "الأرجواني الملكي", swatch: "linear-gradient(135deg,#211138 45%,#c084fc 100%)", vars: { "--bg-0": "#120821", "--bg-1": "#211138", "--bg-2": "#371c5c", "--surface": "rgba(44,24,74,0.8)", "--surface-hover": "rgba(63,35,105,0.94)", "--surface-solid": "#281542", "--border": "rgba(192,132,252,0.28)", "--border-strong": "rgba(232,121,249,0.75)", "--text-main": "#faf5ff", "--text-muted": "#cbb6e3", "--accent": "#e879f9", "--accent-2": "#a78bfa", "--accent-glow": "rgba(232,121,249,0.35)", "--header-bg": "rgba(18,9,32,0.9)", "--footer-bg": "rgba(18,9,32,0.94)", "--badge-bg": "rgba(232,121,249,0.16)", "--badge-text": "#f5d0fe", "--icon-hue": "255deg", "--icon-sat": "1.22", "--icon-bright": "1.08" } },
+      { id: "arctic", name: "الجليد القطبي", swatch: "linear-gradient(135deg,#1e293b 45%,#7dd3fc 100%)", vars: { "--bg-0": "#0f172a", "--bg-1": "#1e293b", "--bg-2": "#334155", "--surface": "rgba(37,50,71,0.8)", "--surface-hover": "rgba(52,69,97,0.94)", "--surface-solid": "#1e293b", "--border": "rgba(186,230,253,0.26)", "--border-strong": "rgba(125,211,252,0.78)", "--text-main": "#f0f9ff", "--text-muted": "#b8cce0", "--accent": "#7dd3fc", "--accent-2": "#e2e8f0", "--accent-glow": "rgba(125,211,252,0.32)", "--header-bg": "rgba(15,23,42,0.9)", "--footer-bg": "rgba(15,23,42,0.94)", "--badge-bg": "rgba(125,211,252,0.16)", "--badge-text": "#bae6fd", "--icon-hue": "205deg", "--icon-sat": "0.95", "--icon-bright": "1.12" } }
+    ];
+
+    // ---------- FACILITIES FROM PNHDP-E-EL-DW-008 PDF ----------
+    const FACILITIES = [
+      { id: 1, short: "T-01 بنزين", name: "Gasoline Tank (Floating Screen)", cap: "2,000 m³", d: 15, h: 14, status: "حالي", x: -24, z: -2, group: "existingTanks", body: 0x0284c7, stripe: 0xef4444 },
+      { id: 2, short: "T-02 بنزين", name: "Gasoline Tank (Floating Screen)", cap: "2,000 m³", d: 15, h: 14, status: "حالي", x: -42, z: -2, group: "existingTanks", body: 0x0284c7, stripe: 0xef4444 },
+      { id: 3, short: "T-03 جاز", name: "Gasoil Tank", cap: "5,000 m³", d: 22.5, h: 14, status: "حالي", x: -78, z: 50, group: "existingTanks", body: 0x1d4ed8, stripe: 0xf59e0b },
+      { id: 4, short: "T-04 جاز", name: "Gasoil Tank", cap: "5,000 m³", d: 22.5, h: 14, status: "حالي", x: -105, z: 50, group: "existingTanks", body: 0x1d4ed8, stripe: 0xf59e0b },
+      { id: 5, short: "T-05 حريق", name: "Fire Water Tank (Fresh)", cap: "2,252 m³", d: 15, h: 14, status: "حالي", x: -106, z: 16, group: "existingTanks", body: 0xdc2626, stripe: 0xfef08a, fixed: true, isFire: true },
+      { id: 6, short: "T-06 (م)", name: "Future Gasoline Tank (Floating Screen)", cap: "1,500 m³", d: 14, h: 12.5, status: "مستقبلي", x: -23, z: -37, group: "futureTanks", body: 0xe2e8f0, stripe: 0xfb7185 },
+      { id: 7, short: "T-07 (م)", name: "Future Gasoline Tank (Floating Screen)", cap: "1,500 m³", d: 14, h: 12.5, status: "مستقبلي", x: -42, z: -37, group: "futureTanks", body: 0xe2e8f0, stripe: 0xfb7185 },
+      { id: 8, short: "T-08 (م)", name: "Future Gasoline Tank (Floating Screen)", cap: "1,500 m³", d: 14, h: 12.5, status: "مستقبلي", x: -23, z: -57, group: "futureTanks", body: 0xe2e8f0, stripe: 0xfb7185 },
+      { id: 9, short: "T-09 (م)", name: "Future Gasoline Tank (Floating Screen)", cap: "1,500 m³", d: 14, h: 12.5, status: "مستقبلي", x: -42, z: -57, group: "futureTanks", body: 0xe2e8f0, stripe: 0xfb7185 },
+      { id: 10, short: "T-10 (م)", name: "Future Gasoil Tank", cap: "2,500 m³", d: 15, h: 15, status: "مستقبلي", x: -23, z: 36, group: "futureTanks", body: 0xfef3c7, stripe: 0xf59e0b },
+      { id: 11, short: "T-11 (م)", name: "Future Gasoil Tank", cap: "2,500 m³", d: 15, h: 15, status: "مستقبلي", x: -42, z: 36, group: "futureTanks", body: 0xfef3c7, stripe: 0xf59e0b },
+      { id: 12, short: "T-12 (م)", name: "Future Gasoil Tank", cap: "2,500 m³", d: 15, h: 15, status: "مستقبلي", x: -23, z: 57, group: "futureTanks", body: 0xfef3c7, stripe: 0xf59e0b },
+      { id: 13, short: "T-13 (م)", name: "Future Gasoil Tank", cap: "2,500 m³", d: 15, h: 15, status: "مستقبلي", x: -42, z: 57, group: "futureTanks", body: 0xfef3c7, stripe: 0xf59e0b }
+    ];
+
+    const ALL_FACILITY_LIST = [
+      ...FACILITIES.map(f => ({ id: f.id, name: f.name, spec: `${f.cap} • D=${f.d}m, H=${f.h}m`, status: f.status })),
+      { id: 14, name: "Gasoline Loading Pumps shed", spec: "مظلة مضخات تحميل البنزين", status: "حالي" },
+      { id: 15, name: "Gasoil Loading Pumps shed", spec: "مظلة مضخات تحميل الجاز", status: "حالي" },
+      { id: 16, name: "Gasoil & Gasoline receiving metering skids shed", spec: "عدادات الاستلام", status: "حالي" },
+      { id: 17, name: "Future Trucks Loading Gantry (2 Tankers)", spec: "منصة تحميل مستقبلية", status: "مستقبلي" },
+      { id: 18, name: "Trucks Loading Gantry (2 Gasoil Tankers)", spec: "منصة جاز", status: "حالي" },
+      { id: 19, name: "Trucks Loading Gantry (2 Gasoil Tankers)", spec: "منصة جاز", status: "حالي" },
+      { id: 20, name: "Trucks Loading Gantry (1 Gasoil & 1 Gasoline)", spec: "منصة مشتركة", status: "حالي" },
+      { id: 21, name: "Trucks Loading Gantry (2 Gasoline Tankers)", spec: "منصة بنزين", status: "حالي" },
+      { id: 22, name: "Emergency Offloading area (Gasoil & Gasoline)", spec: "منطقة تفريغ طوارئ", status: "حالي" },
+      { id: 23, name: "Firefighting Pumps shed", spec: "مظلة مضخات الحريق", status: "حالي" },
+      { id: 24, name: "Foam Station", spec: "محطة الرغوة", status: "حالي" },
+      { id: 25, name: "Admin. Building", spec: "المبنى الإداري", status: "حالي" },
+      { id: 26, name: "Elect & Control Room", spec: "الكهرباء والتحكم", status: "حالي" },
+      { id: 27, name: "Generator Shed", spec: "مظلة المولدات", status: "حالي" },
+      { id: 28, name: "Transformer area", spec: "منطقة المحولات", status: "حالي" },
+      { id: 29, name: "Store & Work Shop", spec: "المخزن والورشة", status: "حالي" },
+      { id: 30, name: "Reception", spec: "الاستقبال", status: "حالي" },
+      { id: 31, name: "Security room", spec: "غرفة الأمن", status: "حالي" }
+    ];
+
+    // ---------- 9 CLEAN CARDS (ICON + TITLE ONLY!) ----------
+    const CARDS = [
+      {
+        id: "projects", featured: true, title: "المشاريع",
+        icon: `<svg viewBox="0 0 80 80" fill="none"><defs><linearGradient id="ic1a" x1="8" y1="16" x2="72" y2="68" gradientUnits="userSpaceOnUse"><stop stop-color="#fbbf24"/><stop offset="0.55" stop-color="#f59e0b"/><stop offset="1" stop-color="#b45309"/></linearGradient><linearGradient id="ic1b" x1="18" y1="24" x2="62" y2="62" gradientUnits="userSpaceOnUse"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#1e40af"/></linearGradient></defs><path d="M10 26C10 21.6 13.6 18 18 18H31L37 25H62C66.4 25 70 28.6 70 33V60C70 64.4 66.4 68 62 68H18C13.6 68 10 64.4 10 60V26Z" fill="url(#ic1a)"/><rect x="18" y="34" width="44" height="24" rx="5" fill="url(#ic1b)"/><path d="M28 50H52M40 39V54" stroke="#fef08a" stroke-width="4" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: "earthing_view", title: "التأريض والصواعق",
+        icon: `<svg viewBox="0 0 80 80" fill="none"><defs><linearGradient id="ic2a" x1="40" y1="6" x2="40" y2="70" gradientUnits="userSpaceOnUse"><stop stop-color="#22d3ee"/><stop offset="1" stop-color="#0284c7"/></linearGradient></defs><path d="M40 10L12 66H68L40 10Z" fill="url(#ic2a)" opacity="0.38"/><rect x="37" y="12" width="6" height="54" rx="3" fill="#e2e8f0"/><circle cx="40" cy="14" r="7.5" fill="#ef4444" stroke="#fde047" stroke-width="2.5"/><path d="M18 66H62" stroke="#f472b6" stroke-width="5" stroke-linecap="round"/></svg>`
+      },
+      {
+        id: "piping_slot", title: "مواسير الوقود",
+        icon: `<svg viewBox="0 0 80 80" fill="none"><defs><linearGradient id="ic3a" x1="8" y1="36" x2="72" y2="54" gradientUnits="userSpaceOnUse"><stop stop-color="#34d399"/><stop offset="1" stop-color="#047857"/></linearGradient></defs><rect x="8" y="38" width="64" height="18" rx="9" fill="url(#ic3a)"/><rect x="36" y="20" width="8" height="22" rx="3" fill="#cbd5e1"/><ellipse cx="40" cy="19" rx="18" ry="6.5" fill="#f43f5e"/><circle cx="40" cy="19" r="5" fill="#fde047"/></svg>`
+      },
+      {
+        id: "fire_slot", title: "شبكة الحريق",
+        icon: `<svg viewBox="0 0 80 80" fill="none"><defs><linearGradient id="ic4a" x1="20" y1="10" x2="60" y2="70" gradientUnits="userSpaceOnUse"><stop stop-color="#fde047"/><stop offset="0.5" stop-color="#f97316"/><stop offset="1" stop-color="#dc2626"/></linearGradient></defs><path d="M40 10C48 24 62 34 62 50C62 62 52 70 40 70C28 70 18 62 18 50C18 39 24 31 31 24C31 31 36 33 36 33C36 22 40 10 40 10Z" fill="url(#ic4a)"/><path d="M40 36C45 43 50 48 50 55C50 61 45.5 65 40 65C34.5 65 30 61 30 55C30 48 36 42 40 36Z" fill="#fef08a"/></svg>`
+      },
+      {
+        id: "facilities_table", title: "جدول المنشآت",
+        icon: `<svg viewBox="0 0 80 80" fill="none"><defs><linearGradient id="ic5a" x1="16" y1="12" x2="64" y2="70" gradientUnits="userSpaceOnUse"><stop stop-color="#c084fc"/><stop offset="1" stop-color="#6d28d9"/></linearGradient></defs><rect x="16" y="14" width="48" height="56" rx="8" fill="url(#ic5a)"/><rect x="22" y="22" width="36" height="42" rx="4" fill="#f8fafc"/><rect x="28" y="8" width="24" height="12" rx="5" fill="#fbbf24"/><rect x="28" y="30" width="24" height="4.5" rx="2" fill="#0ea5e9"/><rect x="28" y="40" width="18" height="4.5" rx="2" fill="#10b981"/><rect x="28" y="50" width="22" height="4.5" rx="2" fill="#f59e0b"/></svg>`
+      },
+      {
+        id: "upload_drawing", title: "إضافة دروينق",
+        icon: `<svg viewBox="0 0 80 80" fill="none"><defs><linearGradient id="ic6a" x1="10" y1="20" x2="70" y2="66" gradientUnits="userSpaceOnUse"><stop stop-color="#38bdf8"/><stop offset="1" stop-color="#1e40af"/></linearGradient></defs><path d="M10 48L40 32L70 48L40 64L10 48Z" fill="url(#ic6a)"/><path d="M26 30L40 12L54 30H45V48H35V30H26Z" fill="#fbbf24"/></svg>`
+      },
+      {
+        id: "revisions", title: "الإصدارات",
+        icon: `<svg viewBox="0 0 80 80" fill="none"><defs><linearGradient id="ic7a" x1="14" y1="14" x2="66" y2="66" gradientUnits="userSpaceOnUse"><stop stop-color="#60a5fa"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs><rect x="14" y="16" width="52" height="48" rx="9" fill="url(#ic7a)"/><rect x="22" y="28" width="36" height="6" rx="3" fill="#fef08a"/><rect x="22" y="40" width="26" height="6" rx="3" fill="#dbeafe"/><circle cx="56" cy="52" r="10" fill="#10b981"/></svg>`
+      },
+      {
+        id: "gantry_view", title: "منصات التحميل",
+        icon: `<svg viewBox="0 0 80 80" fill="none"><defs><linearGradient id="ic8a" x1="12" y1="16" x2="68" y2="56" gradientUnits="userSpaceOnUse"><stop stop-color="#fde047"/><stop offset="1" stop-color="#b45309"/></linearGradient></defs><rect x="10" y="20" width="60" height="14" rx="5" fill="url(#ic8a)"/><rect x="18" y="34" width="6" height="30" rx="2" fill="#cbd5e1"/><rect x="56" y="34" width="6" height="30" rx="2" fill="#cbd5e1"/><rect x="28" y="44" width="24" height="16" rx="4" fill="#38bdf8"/></svg>`
+      },
+      {
+        id: "developer", title: "مهندس / محمد مصطفى بله",
+        icon: `<svg viewBox="0 0 80 80" fill="none"><defs><linearGradient id="ic9a" x1="14" y1="10" x2="66" y2="70" gradientUnits="userSpaceOnUse"><stop stop-color="#fbbf24"/><stop offset="1" stop-color="#92400e"/></linearGradient></defs><path d="M40 8L66 19V38C66 54 54.5 66.5 40 72C25.5 66.5 14 54 14 38V19L40 8Z" fill="url(#ic9a)"/><path d="M40 15L59 23V37.5C59 49.5 50.5 59.5 40 64C29.5 59.5 21 49.5 21 37.5V23L40 15Z" fill="#0284c7"/><circle cx="40" cy="33" r="8" fill="#fef08a"/><path d="M27 51C29 44.5 34 42 40 42C46 42 51 44.5 53 51" stroke="#fef08a" stroke-width="5" stroke-linecap="round"/></svg>`
+      }
+    ];
+
+    let activeTheme = "petroleum";
+    try { const s = localStorage.getItem("draw3d_theme"); if (s && THEMES.some(t => t.id === s)) activeTheme = s; } catch (e) {}
+
+    const toastEl = document.getElementById("toast");
+    function showToast(msg) {
+      toastEl.textContent = msg; toastEl.classList.add("show");
+      clearTimeout(toastEl._t);
+      toastEl._t = setTimeout(() => toastEl.classList.remove("show"), 2500);
+    }
+
+    function applyTheme(id) {
+      const t = THEMES.find(x => x.id === id) || THEMES[0];
+      activeTheme = t.id;
+      Object.entries(t.vars).forEach(([k, v]) => document.documentElement.style.setProperty(k, v));
+      try { localStorage.setItem("draw3d_theme", t.id); } catch (e) {}
+      renderThemes();
+    }
+
+    function renderThemes() {
+      document.getElementById("themesGrid").innerHTML = THEMES.map(t => `
+        <button type="button" class="theme-btn ${t.id === activeTheme ? "active" : ""}" data-theme="${t.id}">
+          <span class="orb" style="background:${t.swatch}"></span><span>${t.name}</span>
+        </button>
+      `).join("");
+      document.querySelectorAll(".theme-btn").forEach(b => {
+        b.addEventListener("click", () => {
+          applyTheme(b.dataset.theme);
+          showToast(`تم تفعيل ثيم: ${THEMES.find(x => x.id === b.dataset.theme).name}`);
+        });
+      });
+    }
+
+    function renderCards() {
+      const g = document.getElementById("cardsGrid");
+      g.innerHTML = CARDS.map(c => `
+        <button type="button" class="tile-card ${c.featured ? "featured" : ""}" data-card="${c.id}">
+          <div class="tile-icon-wrap">${c.icon}</div>
+          <h3 class="tile-title">${c.title}</h3>
+        </button>
+      `).join("");
+      g.querySelectorAll(".tile-card").forEach(btn => btn.addEventListener("click", () => handleCard(btn.dataset.card)));
+    }
+
+    // ---------- FULLSCREEN PROJECTS PAGE ----------
+    const projects = [
+      { id: "alhudi_dw008", name: "مشروع الهودي (AL-HUDI DEPOT)", subtitle: "PNHDP-E-EL-DW-008 • Rev.0 • 06/02/2026", type: "builtin", badge: "مجسم 3D كامل" }
+    ];
+    const projectsPage = document.getElementById("projectsPage");
+    const addProjectForm = document.getElementById("addProjectForm");
+
+    function renderProjectsPage() {
+      const grid = document.getElementById("projectsGrid");
+      const cards = projects.map(p => `
+        <div class="proj-card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <strong style="font-size:1rem;">${p.name}</strong>
+            <span class="chip-badge">${p.badge}</span>
+          </div>
+          <div style="font-size:0.8rem;color:var(--text-muted);">${p.subtitle}</div>
+          <button type="button" class="v-btn active" style="margin-top:auto;" data-open-proj="${p.id}">فتح النموذج 3D</button>
+        </div>
+      `).join("");
+      const addTile = `
+        <button type="button" class="proj-card add-new" id="gridAddProjBtn" style="color:var(--text-main);font-family:inherit;">
+          <div style="font-size:2rem;color:var(--accent);">+</div>
+          <strong>إضافة مشروع جديد</strong>
+          <span style="font-size:0.78rem;color:var(--text-muted);">استيراد PDF / صورة / DXF</span>
+        </button>
+      `;
+      grid.innerHTML = cards + addTile;
+      grid.querySelectorAll("[data-open-proj]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const p = projects.find(x => x.id === btn.dataset.openProj);
+          if (!p) return;
+          openViewer(p.type === "builtin" ? "wide" : "top", p.type === "builtin" ? null : p);
+        });
+      });
+      document.getElementById("gridAddProjBtn").addEventListener("click", () => {
+        addProjectForm.classList.add("open");
+        addProjectForm.scrollIntoView({ behavior: "smooth" });
+      });
+    }
+
+    function openProjectsPage() {
+      closeOverlays();
+      renderProjectsPage();
+      addProjectForm.classList.remove("open");
+      projectsPage.classList.add("open");
+    }
+
+    document.getElementById("closeProjectsPageBtn").addEventListener("click", () => projectsPage.classList.remove("open"));
+    document.getElementById("toggleAddProjFormBtn").addEventListener("click", () => {
+      addProjectForm.classList.toggle("open");
+      if (addProjectForm.classList.contains("open")) addProjectForm.scrollIntoView({ behavior: "smooth" });
+    });
+    document.getElementById("cancelNewProjBtn").addEventListener("click", () => addProjectForm.classList.remove("open"));
+
+    document.getElementById("confirmNewProjBtn").addEventListener("click", async () => {
+      const fileInp = document.getElementById("newProjFile");
+      const statusEl = document.getElementById("importStatus");
+      const file = fileInp.files[0];
+      if (!file) { statusEl.textContent = "اختر ملف PDF أو صورة أو DXF أولاً."; return; }
+      const customName = document.getElementById("newProjName").value.trim();
+      const projName = customName || file.name.replace(/\.[^.]+$/, "");
+      const ext = file.name.split(".").pop().toLowerCase();
+      statusEl.textContent = "جاري قراءة الملف وتجهيزه للعرض ثلاثي الأبعاد...";
+
+      try {
+        let payload = { ext, filename: file.name };
+        if (ext === "pdf") {
+          if (typeof pdfjsLib === "undefined") { statusEl.textContent = "تعذر تحميل قارئ PDF — جرّب رفع صورة PNG/JPG."; return; }
+          pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+          const buf = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+          const page = await pdf.getPage(1);
+          const vp = page.getViewport({ scale: 1.8 });
+          const canvas = document.createElement("canvas");
+          canvas.width = vp.width; canvas.height = vp.height;
+          await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
+          payload.dataUrl = canvas.toDataURL("image/png");
+        } else if (ext === "dxf") {
+          payload.dxfText = await file.text();
+        } else {
+          payload.dataUrl = URL.createObjectURL(file);
+        }
+        const newProj = { id: "proj_" + Date.now(), name: projName, subtitle: `${file.name} • مستورد`, type: "imported", badge: ext.toUpperCase(), payload };
+        projects.push(newProj);
+        document.getElementById("newProjName").value = "";
+        fileInp.value = "";
+        statusEl.textContent = "";
+        addProjectForm.classList.remove("open");
+        renderProjectsPage();
+        showToast(`تم استيراد (${projName}) بنجاح`);
+        openViewer("top", newProj);
+      } catch (e) {
+        statusEl.textContent = "حدث خطأ أثناء قراءة الملف. جرّب ملفاً آخر أو صيغة PNG/JPG.";
+      }
+    });
+
+    // ---------- DRAWERS & MODALS ----------
+    const backdrop = document.getElementById("backdrop");
+    const settingsDrawer = document.getElementById("settingsDrawer");
+    const notifDrawer = document.getElementById("notifDrawer");
+    const appModal = document.getElementById("appModal");
+
+    function closeOverlays() {
+      backdrop.classList.remove("open");
+      settingsDrawer.classList.remove("open");
+      notifDrawer.classList.remove("open");
+      appModal.classList.remove("open");
+    }
+    backdrop.addEventListener("click", closeOverlays);
+    document.getElementById("openSettingsBtn").addEventListener("click", () => { closeOverlays(); settingsDrawer.classList.add("open"); backdrop.classList.add("open"); });
+    document.getElementById("closeSettingsBtn").addEventListener("click", closeOverlays);
+    document.getElementById("openNotifBtn").addEventListener("click", () => {
+      closeOverlays();
+      document.getElementById("notifList").innerHTML = `
+        <div class="item-card"><strong>تم تحديث التطبيق إلى DRAW3D</strong><div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">مشروع الهودي جاهز داخل صفحة المشاريع الكاملة مع ميزة استيراد PDF.</div></div>
+        <div class="item-card"><strong>بانتظار مخطط المواسير (Piping)</strong><div style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">أضفه في أي وقت من داخل صفحة المشاريع.</div></div>
+      `;
+      notifDrawer.classList.add("open"); backdrop.classList.add("open");
+      document.getElementById("notifCount").style.display = "none";
+    });
+    document.getElementById("closeNotifBtn").addEventListener("click", closeOverlays);
+    document.getElementById("closeModalBtn").addEventListener("click", closeOverlays);
+    document.querySelectorAll(".accordion-trigger").forEach(btn => btn.addEventListener("click", () => btn.closest(".accordion-item").classList.toggle("open")));
+
+    function openModal(title, html) {
+      closeOverlays();
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalBody").innerHTML = html;
+      appModal.classList.add("open"); backdrop.classList.add("open");
+    }
+
+    // ---------- VIEWER ----------
+    const viewerScreen = document.getElementById("viewerScreen");
+    let threeInited = false, sceneApi = null;
+
+    function openViewer(preset = "wide", projectObj = null) {
+      closeOverlays();
+      viewerScreen.classList.add("open");
+      if (!threeInited) { sceneApi = initDepot3D(); threeInited = true; }
+      if (sceneApi) { sceneApi.resize(); sceneApi.loadProject(projectObj); sceneApi.setPreset(preset); }
+    }
+    document.getElementById("backHomeBtn").addEventListener("click", () => {
+      viewerScreen.classList.remove("open");
+      openProjectsPage();
+    });
+
+    function handleCard(id) {
+      if (id === "projects") return openProjectsPage();
+      if (id === "earthing_view") return openViewer("earth", null);
+      if (id === "gantry_view") return openViewer("gantry", null);
+      if (id === "fire_slot") return openViewer("tanks", null);
+      if (id === "upload_drawing") { openProjectsPage(); addProjectForm.classList.add("open"); return; }
+      if (id === "facilities_table") {
+        const rows = ALL_FACILITY_LIST.map(f => `<tr><td><strong>${f.id}</strong></td><td>${f.name}</td><td>${f.spec}</td><td><span class="chip-badge">${f.status}</span></td></tr>`).join("");
+        return openModal("جدول المنشآت (1–31)", `<table class="fac-table"><thead><tr><th>#</th><th>المنشأة</th><th>السعة / الأبعاد</th><th>الحالة</th></tr></thead><tbody>${rows}</tbody></table>`);
+      }
+      if (id === "revisions") {
+        return openModal("الإصدارات والمراجعات", `
+          <div class="item-card" style="margin-bottom:8px;"><strong>المشروع:</strong> AL-HUDI DEPOT AND RELATED FACILITIES PROJECT</div>
+          <div class="item-card" style="margin-bottom:8px;"><strong>Rev.0 — 06/02/2026:</strong> ISSUED FOR CONST. (PNHDP-E-EL-DW-008)</div>
+          <div class="item-card"><strong>Rev.A — 27/01/2026:</strong> ISSUED FOR REVIEW</div>
+        `);
+      }
+      if (id === "piping_slot") {
+        return openModal("مواسير الوقود", `<p>هذه الوحدة مخصصة لإضافة دروينق مواسير الوقود (Piping / P&ID) ودمجه كطبقة 3D فوق مشروع الهودي.</p>`);
+      }
+      if (id === "developer") {
+        return openModal("عن المطور ومنظومة المستقبل", `
+          <div style="text-align:center;padding:8px;">
+            <span class="chip-badge" style="font-size:0.8rem;padding:4px 12px;">منظومة المستقبل</span>
+            <h3 style="margin:12px 0 6px;">مهندس / محمد مصطفى بله</h3>
+            <p style="color:var(--text-muted);max-width:520px;margin:0 auto;">تطبيق <strong>DRAW3D</strong> إحدى مبادرات <strong>منظومة المستقبل</strong> لعرض وتجسيد المخططات الهندسية ومشاريع المستودعات البترولية بصورة تفاعلية ثلاثية الأبعاد.</p>
+          </div>
+        `);
+      }
+    }
+
+    // ---------- THREE.JS ENGINE ----------
+    function initDepot3D() {
+      const viewport = document.getElementById("viewport");
+      const labelsLayer = document.getElementById("labelsLayer");
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x091627);
+      scene.fog = new THREE.FogExp2(0x091627, 0.00075);
+
+      const camera = new THREE.PerspectiveCamera(54, viewport.clientWidth / viewport.clientHeight, 0.5, 2200);
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      viewport.appendChild(renderer.domElement);
+
+      scene.add(new THREE.AmbientLight(0xdbeafe, 0.78));
+      const sun = new THREE.DirectionalLight(0xfff7ed, 0.95); sun.position.set(120, 190, 90); sun.castShadow = true; scene.add(sun);
+      const rim = new THREE.DirectionalLight(0x38bdf8, 0.35); rim.position.set(-140, 80, -80); scene.add(rim);
+
+      const worldScaleGroup = new THREE.Group(); scene.add(worldScaleGroup);
+      const layers = {
+        existingTanks: new THREE.Group(), futureTanks: new THREE.Group(), gantries: new THREE.Group(),
+        buildings: new THREE.Group(), greenAreas: new THREE.Group(), earthing: new THREE.Group(),
+        eseCones: new THREE.Group(), futureArea: new THREE.Group(), uploadedDxf: new THREE.Group()
+      };
+      Object.values(layers).forEach(g => worldScaleGroup.add(g));
+
+      const clickable = [], labels = [], tankMats = [];
+
+      const ground = new THREE.Mesh(new THREE.BoxGeometry(274, 0.8, 178), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.95 }));
+      ground.position.set(0, -0.4, 0); ground.receiveShadow = true; worldScaleGroup.add(ground);
+      const grid = new THREE.GridHelper(280, 28, 0x334155, 0x0f172a); grid.position.y = 0.04; worldScaleGroup.add(grid);
+
+      const overlayMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, visible: false });
+      const overlayPlane = new THREE.Mesh(new THREE.PlaneGeometry(262, 168), overlayMat);
+      overlayPlane.rotation.x = -Math.PI / 2; overlayPlane.position.y = 0.14; worldScaleGroup.add(overlayPlane);
+
+      function addSlab(w, d, x, z, y, color, grp = worldScaleGroup, h = 0.25) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.88 }));
+        m.position.set(x, y + h / 2, z); m.receiveShadow = true; grp.add(m); return m;
+      }
+
+      const rc = 0x334155;
+      addSlab(256, 9, 0, -76, 0.05, rc); addSlab(256, 9, 0, 76, 0.05, rc);
+      addSlab(9, 161, 123, 0, 0.05, rc); addSlab(10, 161, -3, 0, 0.05, rc);
+      addSlab(9, 161, -59, 0, 0.05, rc); addSlab(65, 8, -94, -4, 0.05, rc);
+
+      function addBund(x, z, w, d) {
+        addSlab(w, d, x, z, 0.06, 0x475569, worldScaleGroup, 0.22);
+        const wh = 1.4, wt = 0.65, wm = new THREE.MeshStandardMaterial({ color: 0x94a3b8 });
+        [[w, wt, x, z - d/2], [w, wt, x, z + d/2], [wt, d, x - w/2, z], [wt, d, x + w/2, z]].forEach(([bw, bd, bx, bz]) => {
+          const wMesh = new THREE.Mesh(new THREE.BoxGeometry(bw, wh, bd), wm);
+          wMesh.position.set(bx, wh / 2, bz); worldScaleGroup.add(wMesh);
+        });
+      }
+      addBund(-32.5, -47, 45, 44); addBund(-32.5, -2, 45, 34); addBund(-32.5, 46, 45, 46); addBund(-91.5, 50, 58, 38);
+
+      addSlab(16, 12, -108, -50, 0.09, 0x22c55e, layers.greenAreas, 0.16);
+      addSlab(16, 12, -108, -36, 0.09, 0x22c55e, layers.greenAreas, 0.16);
+      addSlab(16, 18, -108, -19, 0.09, 0x22c55e, layers.greenAreas, 0.16);
+
+      addSlab(112, 138, 60, 0, 0.08, 0x3b4859, layers.futureArea, 0.2);
+      addSlab(17, 88, 63, 0, 0.29, 0x24303f, layers.futureArea, 0.14);
+      addSlab(56, 18, 86, 0, 0.29, 0x24303f, layers.futureArea, 0.14);
+      const fc = document.createElement("canvas"); fc.width = 512; fc.height = 128;
+      const fx = fc.getContext("2d");
+      fx.strokeStyle = "rgba(226,232,240,0.4)"; fx.lineWidth = 4;
+      for (let i = -128; i < 640; i += 24) { fx.beginPath(); fx.moveTo(i, 0); fx.lineTo(i + 128, 128); fx.stroke(); }
+      fx.fillStyle = "#fde68a"; fx.font = "bold 46px Arial"; fx.textAlign = "center"; fx.fillText("FUTURE PLAN", 256, 78);
+      const ft = new THREE.CanvasTexture(fc);
+      const fs1 = new THREE.Mesh(new THREE.PlaneGeometry(58, 14), new THREE.MeshBasicMaterial({ map: ft, transparent: true }));
+      fs1.rotation.x = -Math.PI / 2; fs1.position.set(82, 0.5, -42); layers.futureArea.add(fs1);
+      const fs2 = fs1.clone(); fs2.position.set(42, 0.5, 42); layers.futureArea.add(fs2);
+
+      FACILITIES.forEach(f => {
+        const r = f.d / 2, g = new THREE.Group(); g.position.set(f.x, 0.28, f.z);
+        const isFut = f.group === "futureTanks";
+        const bodyMat = new THREE.MeshStandardMaterial({ color: f.body, metalness: 0.35, roughness: 0.38, transparent: true, opacity: isFut ? 0.85 : 1 });
+        tankMats.push({ mat: bodyMat, base: isFut ? 0.85 : 1 });
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, f.h, 36), bodyMat);
+        body.position.y = f.h / 2; body.castShadow = true; body.receiveShadow = true; body.userData = f;
+        g.add(body); clickable.push(body);
+        const roof = new THREE.Mesh(
+          f.fixed ? new THREE.ConeGeometry(r + 0.15, 2.0, 36) : new THREE.CylinderGeometry(r + 0.1, r + 0.1, 0.55, 36),
+          new THREE.MeshStandardMaterial({ color: f.isFire ? 0xfca5a5 : 0xe2e8f0, metalness: 0.35, roughness: 0.4 })
+        );
+        roof.position.y = f.fixed ? f.h + 1.0 : f.h + 0.28; roof.userData = f; g.add(roof); clickable.push(roof);
+        const stripe = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.12, r + 0.12, 0.9, 36), new THREE.MeshStandardMaterial({ color: f.stripe, emissive: f.stripe, emissiveIntensity: 0.18 }));
+        stripe.position.y = f.h * 0.7; g.add(stripe);
+        layers[f.group].add(g);
+        labels.push({ pos: new THREE.Vector3(f.x, f.h + 3.2, f.z), text: f.short, cls: isFut ? "future" : (f.isFire ? "fire" : ""), layerKey: f.group });
+      });
+
+      [[21, "Trucks Loading Gantry (2 Gasoline)", -95, -42, false], [20, "Trucks Loading Gantry (Mixed)", -87, -42, false],
+       [19, "Trucks Loading Gantry (2 Gasoil)", -79, -42, false], [18, "Trucks Loading Gantry (2 Gasoil)", -71, -42, false],
+       [17, "Future Trucks Loading Gantry", -63, -42, true]].forEach(([id, name, x, z, isFut]) => {
+        const g = new THREE.Group(); g.position.set(x, 0, z);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.65, 25), new THREE.MeshStandardMaterial({ color: isFut ? 0x64748b : 0x1e3a8a, metalness: 0.4, roughness: 0.35 }));
+        cap.position.y = 6.2; cap.castShadow = true; cap.userData = { id, name, cap: "2 Tankers", d: "—", h: 6.2, status: isFut ? "مستقبلي" : "حالي" };
+        g.add(cap); clickable.push(cap);
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.32, 25.2), new THREE.MeshStandardMaterial({ color: isFut ? 0x94a3b8 : 0xf59e0b }));
+        trim.position.y = 6.65; g.add(trim);
+        [[-2.2, -9], [2.2, -9], [-2.2, 9], [2.2, 9]].forEach(([cx, cz]) => {
+          const c = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 6.2, 10), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }));
+          c.position.set(cx, 3.1, cz); g.add(c);
+        });
+        layers.gantries.add(g);
+        labels.push({ pos: new THREE.Vector3(x, 8.2, z), text: `${id}`, cls: isFut ? "future" : "", layerKey: "gantries" });
+      });
+
+      function addBldg(id, name, x, z, w, d, h, color, shortLbl) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color, roughness: 0.6 }));
+        m.position.set(x, h / 2, z); m.castShadow = true; m.receiveShadow = true;
+        m.userData = { id, name, cap: `${w}×${d} m`, d: "—", h, status: "حالي" };
+        layers.buildings.add(m); clickable.push(m);
+        labels.push({ pos: new THREE.Vector3(x, h + 1.8, z), text: shortLbl, cls: "bldg", layerKey: "buildings" });
+      }
+      addBldg(14, "Gasoline Loading Pumps shed", -52, -2, 6, 11, 4.2, 0x0ea5e9, "14 مضخات");
+      addBldg(15, "Gasoil Loading Pumps shed", -72, 26, 9, 5.5, 4.2, 0x0284c7, "15 مضخات");
+      addBldg(16, "Metering Skids Shed", -115, 28, 8, 5.5, 4.2, 0x0369a1, "16 عدادات");
+      addBldg(23, "Firefighting Pumps shed", -89, 16, 8, 5.5, 4.4, 0xdc2626, "23 حريق");
+      addBldg(24, "Foam Station", -66, 8, 6, 4.5, 3.6, 0xf97316, "24 رغوة");
+      addBldg(25, "Admin. Building", -122, -60, 11, 15, 5.4, 0x10b981, "25 إدارة");
+      addBldg(26, "Elect & Control Room", -122, -41, 9, 10, 4.4, 0x14b8a6, "26 تحكم");
+      addBldg(27, "Generator Shed", -122, -28, 9, 8, 4.1, 0xf59e0b, "27 مولد");
+      addBldg(28, "Transformer area", -122, -17, 8, 6.5, 3.2, 0x64748b, "28 محول");
+      addBldg(29, "Store & Work Shop", -122, -2, 10, 15, 4.8, 0x3b82f6, "29 ورشة");
+      addBldg(30, "Reception", -122, 12, 6, 5, 3.4, 0x34d399, "30");
+      addBldg(31, "Security room", -92, -70, 6, 5, 3.4, 0x34d399, "31 أمن");
+
+      function addEarth(pts, color) {
+        layers.earthing.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(([x, z]) => new THREE.Vector3(x, 0.38, z))), new THREE.LineBasicMaterial({ color })));
+      }
+      addEarth([[-55, -70], [-10, -70], [-10, 70], [-55, 70], [-55, -70]], 0xef4444);
+      addEarth([[-122, 31], [-62, 31], [-62, 70], [-122, 70], [-122, 31]], 0xef4444);
+      addEarth([[-55, -2], [-10, -2]], 0xf472b6); addEarth([[-55, 34], [-10, 34]], 0xf472b6); addEarth([[-55, -36], [-10, -36]], 0xf472b6);
+
+      function addESE(x, z, h = 24, coneR = 32) {
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, h, 10), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.35 }));
+        mast.position.set(x, h / 2, z); layers.earthing.add(mast);
+        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.75, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        tip.position.set(x, h, z); layers.earthing.add(tip);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(coneR, h, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false }));
+        cone.position.set(x, h / 2, z); layers.eseCones.add(cone);
+      }
+      addESE(-105, 50, 25, 34); addESE(-78, 50, 25, 34); addESE(-106, 16, 23, 28);
+
+      labels.forEach(l => { const el = document.createElement("div"); el.className = `label-pin ${l.cls}`; el.textContent = l.text; labelsLayer.appendChild(el); l.el = el; });
+
+      let target = new THREE.Vector3(0, 2, 0), sph = { r: 340, theta: -0.35, phi: 0.86 };
+      let dTarget = target.clone(), dSph = { ...sph }, autoRotate = false, showLabels = true;
+      let drag = false, pan = false, lx = 0, ly = 0, dp = { x: 0, y: 0 };
+
+      viewport.addEventListener("contextmenu", e => e.preventDefault());
+      viewport.addEventListener("pointerdown", e => { drag = true; pan = (e.button === 2 || e.shiftKey); lx = e.clientX; ly = e.clientY; dp = { x: e.clientX, y: e.clientY }; closeViewerStrips(); });
+      window.addEventListener("pointermove", e => {
+        if (!drag) return;
+        const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+        if (pan) { const sp = dSph.r * 0.0032; dTarget.x -= dx * sp; dTarget.z -= dy * sp; }
+        else { dSph.theta -= dx * 0.0115; dSph.phi = Math.max(0.08, Math.min(1.48, dSph.phi - dy * 0.0105)); }
+      });
+      window.addEventListener("pointerup", () => { drag = false; pan = false; });
+      viewport.addEventListener("wheel", e => { e.preventDefault(); dSph.r = Math.max(28, Math.min(760, dSph.r + e.deltaY * 0.36)); }, { passive: false });
+
+      const raycaster = new THREE.Raycaster(), ptr = new THREE.Vector2();
+      viewport.addEventListener("pointerup", e => {
+        if (Math.hypot(e.clientX - dp.x, e.clientY - dp.y) > 6) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        ptr.x = ((e.clientX - rect.left) / rect.width) * 2 - 1; ptr.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(ptr, camera);
+        const hits = raycaster.intersectObjects(clickable, false);
+        const insp = document.getElementById("inspector");
+        if (hits.length) {
+          const d = hits[0].object.userData;
+          document.getElementById("inspTitle").textContent = `${d.id}. ${d.name}`;
+          document.getElementById("inspStatus").textContent = d.status || "—";
+          document.getElementById("inspGrid").innerHTML = `<div>السعة/المساحة: <strong>${d.cap}</strong></div><div>القطر: <strong>${typeof d.d === "number" ? d.d + " m" : d.d}</strong></div><div>الارتفاع: <strong>${typeof d.h === "number" ? d.h + " m" : d.h}</strong></div><div>المخطط: <strong>DW-008</strong></div>`;
+          insp.classList.add("show");
+        } else insp.classList.remove("show");
+      });
+
+      const vViewsStrip = document.getElementById("vViewsStrip"), vViewsStripBtn = document.getElementById("vViewsStripBtn");
+      const vControls = document.getElementById("vControls"), vToggleCtrlBtn = document.getElementById("vToggleCtrlBtn");
+      function closeViewerStrips() { vViewsStrip.classList.remove("open"); vViewsStripBtn.classList.remove("open"); vControls.classList.remove("open"); vToggleCtrlBtn.classList.remove("open"); }
+      vViewsStripBtn.addEventListener("click", () => { const w = !vViewsStrip.classList.contains("open"); closeViewerStrips(); if (w) { vViewsStrip.classList.add("open"); vViewsStripBtn.classList.add("open"); } });
+      vToggleCtrlBtn.addEventListener("click", () => { const w = !vControls.classList.contains("open"); closeViewerStrips(); if (w) { vControls.classList.add("open"); vToggleCtrlBtn.classList.add("open"); } });
+      document.getElementById("vDoneCtrlBtn").addEventListener("click", closeViewerStrips);
+
+      function setPreset(name) {
+        const presets = {
+          wide: [0, 0, 355, -0.35, 0.85, "vWideBtn"], iso: [-32, 0, 225, -0.45, 0.92, "vIsoBtn"],
+          top: [0, 0, 300, 0, 0.08, "vTopBtn"], tanks: [-45, 16, 130, -0.5, 0.88, "vTanksBtn"],
+          gantry: [-88, -38, 95, -0.25, 0.86, "vGantryBtn"], earth: [-82, 34, 125, -0.35, 0.72, "vEarthBtn"]
+        };
+        const p = presets[name] || presets.wide;
+        dTarget.set(p[0], 2, p[1]); dSph = { r: p[2], theta: p[3], phi: p[4] };
+        ["vWideBtn", "vIsoBtn", "vTopBtn", "vTanksBtn", "vGantryBtn", "vEarthBtn"].forEach(id => document.getElementById(id).classList.toggle("active", id === p[5]));
+      }
+      ["wide", "iso", "top", "tanks", "gantry", "earth"].forEach(k => {
+        const map = { wide: "vWideBtn", iso: "vIsoBtn", top: "vTopBtn", tanks: "vTanksBtn", gantry: "vGantryBtn", earth: "vEarthBtn" };
+        document.getElementById(map[k]).addEventListener("click", () => { setPreset(k); closeViewerStrips(); });
+      });
+      document.getElementById("vAutoBtn").addEventListener("click", e => { autoRotate = !autoRotate; e.currentTarget.classList.toggle("active", autoRotate); closeViewerStrips(); });
+
+      document.querySelectorAll("#vControls [data-layer]").forEach(cb => cb.addEventListener("change", () => { if (layers[cb.dataset.layer]) layers[cb.dataset.layer].visible = cb.checked; closeViewerStrips(); }));
+      document.getElementById("vLabelsToggle").addEventListener("change", e => { showLabels = e.target.checked; labelsLayer.style.display = showLabels ? "block" : "none"; closeViewerStrips(); });
+      document.getElementById("zScaleRange").addEventListener("input", e => { worldScaleGroup.scale.y = parseFloat(e.target.value); document.getElementById("zScaleVal").textContent = `${parseFloat(e.target.value).toFixed(1)}×`; });
+      document.getElementById("tankOpRange").addEventListener("input", e => { const f = e.target.value / 100; tankMats.forEach(t => { t.mat.opacity = t.base * f; }); document.getElementById("tankOpVal").textContent = `${e.target.value}%`; });
+      document.getElementById("ovOpRange").addEventListener("input", e => { overlayMat.opacity = e.target.value / 100; document.getElementById("ovOpVal").textContent = `${e.target.value}%`; });
+
+      const vFileInput = document.getElementById("vFileInput");
+      document.getElementById("vUploadOverlayBtn").addEventListener("click", () => vFileInput.click());
+      vFileInput.addEventListener("change", e => {
+        const file = e.target.files[0]; if (!file) return;
+        const url = URL.createObjectURL(file);
+        new THREE.TextureLoader().load(url, tex => { overlayMat.map = tex; overlayMat.visible = true; overlayMat.needsUpdate = true; showToast(`تم إسقاط ${file.name}`); });
+        vFileInput.value = "";
+      });
+
+      function loadProject(proj) {
+        while (layers.uploadedDxf.children.length) layers.uploadedDxf.remove(layers.uploadedDxf.children[0]);
+        if (!proj || proj.type === "builtin") {
+          overlayMat.visible = false;
+          Object.keys(layers).forEach(k => { if (k !== "uploadedDxf") layers[k].visible = true; });
+          return;
+        }
+        ["existingTanks", "futureTanks", "gantries", "buildings", "greenAreas", "earthing", "eseCones", "futureArea"].forEach(k => layers[k].visible = false);
+        if (proj.payload && proj.payload.dataUrl) {
+          new THREE.TextureLoader().load(proj.payload.dataUrl, tex => { overlayMat.map = tex; overlayMat.opacity = 1; overlayMat.visible = true; overlayMat.needsUpdate = true; });
+        } else if (proj.payload && proj.payload.dxfText) {
+          overlayMat.visible = false;
+          const lines = proj.payload.dxfText.split(/\r?\n/), segs = [];
+          for (let i = 0; i < lines.length - 1; i++) {
+            if (lines[i].trim() === "LINE") {
+              let x1 = null, y1 = null, x2 = null, y2 = null;
+              for (let j = i + 1; j < Math.min(i + 40, lines.length - 1); j += 2) {
+                const c = lines[j].trim(), v = parseFloat(lines[j + 1]);
+                if (c === "0") break;
+                if (c === "10") x1 = v; if (c === "20") y1 = v; if (c === "11") x2 = v; if (c === "21") y2 = v;
+              }
+              if (x1 !== null && y1 !== null && x2 !== null && y2 !== null) segs.push([x1, y1, x2, y2]);
+            }
+          }
+          if (segs.length) {
+            let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+            segs.forEach(([a,b,c,d]) => { minX = Math.min(minX,a,c); maxX = Math.max(maxX,a,c); minY = Math.min(minY,b,d); maxY = Math.max(maxY,b,d); });
+            const sc = 230 / Math.max(maxX - minX, maxY - minY, 1), cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, pts = [];
+            segs.forEach(([x1,y1,x2,y2]) => pts.push(new THREE.Vector3((x1-cx)*sc, 2.2, -(y1-cy)*sc), new THREE.Vector3((x2-cx)*sc, 2.2, -(y2-cy)*sc)));
+            layers.uploadedDxf.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x38bdf8 })));
+          }
+        }
+      }
+
+      function resize() {
+        const w = viewport.clientWidth || window.innerWidth, h = viewport.clientHeight || window.innerHeight;
+        camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h);
+      }
+      window.addEventListener("resize", resize);
+
+      const tmp = new THREE.Vector3();
+      function animate() {
+        requestAnimationFrame(animate);
+        if (!viewerScreen.classList.contains("open")) return;
+        if (autoRotate && !drag) dSph.theta += 0.009;
+        sph.r += (dSph.r - sph.r) * 0.28; sph.theta += (dSph.theta - sph.theta) * 0.28; sph.phi += (dSph.phi - sph.phi) * 0.28;
+        target.lerp(dTarget, 0.28);
+        const s = Math.sin(sph.phi);
+        camera.position.set(target.x + sph.r * s * Math.sin(sph.theta), target.y + sph.r * Math.cos(sph.phi), target.z + sph.r * s * Math.cos(sph.theta));
+        camera.lookAt(target);
+        renderer.render(scene, camera);
+
+        if (showLabels) {
+          const w = viewport.clientWidth, h = viewport.clientHeight;
+          labels.forEach(l => {
+            if (layers[l.layerKey] && !layers[l.layerKey].visible) { l.el.style.display = "none"; return; }
+            tmp.copy(l.pos); tmp.y *= worldScaleGroup.scale.y; tmp.project(camera);
+            if (tmp.z > 1) { l.el.style.display = "none"; return; }
+            l.el.style.display = "block";
+            l.el.style.left = `${(tmp.x * 0.5 + 0.5) * w}px`;
+            l.el.style.top = `${(-tmp.y * 0.5 + 0.5) * h}px`;
+          });
+        }
+      }
+      animate();
+      return { setPreset, resize, loadProject };
+    }
+
+    renderCards();
+    applyTheme(activeTheme);
+  </script>
+</body>
+</html>
