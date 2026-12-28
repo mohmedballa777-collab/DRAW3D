@@ -1,0 +1,27 @@
+{
+  "name": "DRAW3D — منظومة المستقبل",
+  "short_name": "DRAW3D",
+  "description": "منصة تفاعلية لتجسيد مخططات مستودعات المواد البترولية ثلاثية الأبعاد",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#06111f",
+  "theme_color": "#06111f",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
