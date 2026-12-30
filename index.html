@@ -790,7 +790,7 @@
 
     document.getElementById("saveGeminiKeyBtn").addEventListener("click", () => {
       geminiKey = (document.getElementById("geminiKeyInput").value || "").trim();
-      geminiModel = document.getElementById("geminiModelSelect").value || "gemini-2.5-flash";
+      geminiModel = document.getElementById("geminiModelSelect").value || "gemini-flash-latest";
       try {
         localStorage.setItem("draw3d_gemini_key", geminiKey);
         localStorage.setItem("draw3d_gemini_model", geminiModel);
@@ -805,7 +805,7 @@
       showToast("تم حذف المفتاح من الجهاز");
     });
 
-    async function analyzeDepotDrawingWithGemini(dataUrl) {
+    async function analyzeDepotDrawingWithGemini(dataUrl, onProgress) {
       const base64 = dataUrl.split(",")[1];
       const mime = dataUrl.startsWith("data:image/jpeg") ? "image/jpeg" : "image/png";
       const prompt = `You are a senior petroleum depot CAD/3D engineer. Analyze this depot site layout / piping / earthing drawing AND its legend/facilities table.
@@ -851,35 +851,62 @@ Coordinate mapping rules (1 unit = 1 meter):
         }
       });
 
-      const candidates = [geminiModel, "gemini-flash-latest", "gemini-4-hydrogen", "gemini-3.8-flash", "gemini-4-neon"]
+      const candidates = [geminiModel, "gemini-3.8-flash", "gemini-4-hydrogen", "gemini-flash-latest", "gemini-4-neon", "gemini-pro-latest"]
         .filter((v, i, a) => v && a.indexOf(v) === i);
 
       let resp = null;
       let usedModel = geminiModel;
       let lastErrTxt = "";
-      for (const m of candidates) {
-        usedModel = m;
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
-        resp = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: reqBody });
-        if (resp.ok) {
-          if (m !== geminiModel) {
-            geminiModel = m;
-            try { localStorage.setItem("draw3d_gemini_model", m); } catch (e) {}
-            syncAiUi();
+      let lastStatus = 0;
+      const startTime = Date.now();
+      const timerId = onProgress ? setInterval(() => {
+        const sec = Math.floor((Date.now() - startTime) / 1000);
+        onProgress(`2/3 جاري التحليل بـ ${usedModel}... (${sec}ث)`);
+      }, 1000) : null;
+
+      try {
+        for (const m of candidates) {
+          usedModel = m;
+          if (onProgress) onProgress(`2/3 جاري التحليل بـ ${m}... (${Math.floor((Date.now() - startTime) / 1000)}ث)`);
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
+          const ctrl = new AbortController();
+          const tOut = setTimeout(() => ctrl.abort(), 45000);
+          try {
+            resp = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: reqBody, signal: ctrl.signal });
+            lastStatus = resp.status;
+          } catch (fetchErr) {
+            clearTimeout(tOut);
+            resp = null;
+            lastStatus = fetchErr.name === "AbortError" ? 504 : 0;
+            lastErrTxt = fetchErr.name === "AbortError" ? `انتهت مهلة النموذج (${m}) — جاري تجربة نموذج أسرع` : (fetchErr.message || "خطأ اتصال بالشبكة");
+            continue;
           }
-          break;
+          clearTimeout(tOut);
+          if (resp.ok) {
+            if (m !== geminiModel) {
+              geminiModel = m;
+              try { localStorage.setItem("draw3d_gemini_model", m); } catch (e) {}
+              syncAiUi();
+            }
+            break;
+          }
+          lastErrTxt = await resp.text().catch(() => "");
+          // Auto-fallback on temporary overload, timeout, rate limit, or retired model
+          if (![404, 429, 500, 502, 503, 504].includes(resp.status)) break;
         }
-        lastErrTxt = await resp.text().catch(() => "");
-        if (resp.status !== 404) break;
+      } finally {
+        if (timerId) clearInterval(timerId);
       }
 
       if (!resp || !resp.ok) {
-        const st = resp ? resp.status : 0;
+        const st = resp ? resp.status : lastStatus;
         let reason = `خطأ من Gemini API (${st})`;
         if (st === 400) reason = "مفتاح API أو صيغة الطلب غير صالحة (400)";
         else if (st === 403) reason = "مفتاح API مرفوض أو مقيّد برابط موقع آخر (403)";
         else if (st === 404) reason = `لم يتم العثور على نموذج متاح على هذا المفتاح (آخر تجربة: ${usedModel})`;
-        else if (st === 429) reason = "انتهت حصة الطلبات المؤقتة على المفتاح (429) — انتظر دقيقة";
+        else if (st === 429) reason = "انتهت حصة الطلبات المؤقتة على جميع النماذج (429) — انتظر دقيقة";
+        else if (st === 503) reason = "خوادم Gemini مزدحمة حالياً على جميع النماذج (503) — حاول بعد دقيقة";
+        else if (st === 504) reason = `انتهت المهلة الزمنية للاتصال (آخر نموذج: ${usedModel}) — تحقق من سرعة الشبكة`;
         throw new Error(`${reason}${lastErrTxt ? " — " + lastErrTxt.slice(0, 120) : ""}`);
       }
       const data = await resp.json();
@@ -1057,7 +1084,7 @@ Coordinate mapping rules (1 unit = 1 meter):
           } else {
             try {
               statusEl.textContent = "2/3 جاري تحليل المخطط والجدول بـ Gemini Vision AI...";
-              const aiScene = await analyzeDepotDrawingWithGemini(payload.dataUrl);
+              const aiScene = await analyzeDepotDrawingWithGemini(payload.dataUrl, (msg) => { if (statusEl) statusEl.textContent = msg; });
               payload.aiScene = aiScene;
               badge = "AI 3D";
               if (!customName && aiScene && aiScene.projectName) {
