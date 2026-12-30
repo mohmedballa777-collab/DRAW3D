@@ -503,6 +503,10 @@
   <section class="viewer-screen" id="viewerScreen" aria-label="العارض ثلاثي الأبعاد">
     <div id="viewport"></div>
     <div class="labels-layer" id="labelsLayer"></div>
+    <div id="viewerNotice" style="display:none;position:absolute;top:54px;right:10px;left:10px;z-index:48;max-width:680px;margin:0 auto;padding:8px 12px;border-radius:11px;background:rgba(15,23,42,0.94);border:1px solid #f59e0b;color:#fde68a;font-size:0.78rem;font-weight:700;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,0.45);">
+      <span id="viewerNoticeText"></span>
+      <button type="button" id="closeViewerNoticeBtn" style="background:transparent;border:0;color:#fff;font-size:1.1rem;cursor:pointer;padding:0 4px;">×</button>
+    </div>
 
     <div class="v-topbar">
       <button class="v-btn back" id="backHomeBtn">← المشاريع</button>
@@ -1049,6 +1053,7 @@ Coordinate mapping rules (1 unit = 1 meter):
           subtitle: `${file.name} • ${payload.aiScene ? "مجسم 3D بالذكاء الاصطناعي" : "مستورد"}`,
           type: "imported",
           badge,
+          aiErrorMsg,
           payload
         };
         projects.push(newProj);
@@ -1114,6 +1119,7 @@ Coordinate mapping rules (1 unit = 1 meter):
       if (!threeInited) { sceneApi = initDepot3D(); threeInited = true; }
       if (sceneApi) { sceneApi.resize(); sceneApi.loadProject(projectObj); sceneApi.setPreset(preset); }
     }
+    document.getElementById("closeViewerNoticeBtn").addEventListener("click", () => { document.getElementById("viewerNotice").style.display = "none"; });
     document.getElementById("backHomeBtn").addEventListener("click", () => {
       viewerScreen.classList.remove("open");
       openProjectsPage();
@@ -1171,7 +1177,7 @@ Coordinate mapping rules (1 unit = 1 meter):
 
       const worldScaleGroup = new THREE.Group(); scene.add(worldScaleGroup);
       const layers = {
-        existingTanks: new THREE.Group(), futureTanks: new THREE.Group(), gantries: new THREE.Group(),
+        alhudiBase: new THREE.Group(), existingTanks: new THREE.Group(), futureTanks: new THREE.Group(), gantries: new THREE.Group(),
         buildings: new THREE.Group(), greenAreas: new THREE.Group(), earthing: new THREE.Group(),
         eseCones: new THREE.Group(), futureArea: new THREE.Group(), uploadedDxf: new THREE.Group(),
         userModels: new THREE.Group(), aiSceneGroup: new THREE.Group()
@@ -1194,16 +1200,16 @@ Coordinate mapping rules (1 unit = 1 meter):
       }
 
       const rc = 0x334155;
-      addSlab(256, 9, 0, -76, 0.05, rc); addSlab(256, 9, 0, 76, 0.05, rc);
-      addSlab(9, 161, 123, 0, 0.05, rc); addSlab(10, 161, -3, 0, 0.05, rc);
-      addSlab(9, 161, -59, 0, 0.05, rc); addSlab(65, 8, -94, -4, 0.05, rc);
+      addSlab(256, 9, 0, -76, 0.05, rc, layers.alhudiBase); addSlab(256, 9, 0, 76, 0.05, rc, layers.alhudiBase);
+      addSlab(9, 161, 123, 0, 0.05, rc, layers.alhudiBase); addSlab(10, 161, -3, 0, 0.05, rc, layers.alhudiBase);
+      addSlab(9, 161, -59, 0, 0.05, rc, layers.alhudiBase); addSlab(65, 8, -94, -4, 0.05, rc, layers.alhudiBase);
 
       function addBund(x, z, w, d) {
-        addSlab(w, d, x, z, 0.06, 0x475569, worldScaleGroup, 0.22);
+        addSlab(w, d, x, z, 0.06, 0x475569, layers.alhudiBase, 0.22);
         const wh = 1.4, wt = 0.65, wm = new THREE.MeshStandardMaterial({ color: 0x94a3b8 });
         [[w, wt, x, z - d/2], [w, wt, x, z + d/2], [wt, d, x - w/2, z], [wt, d, x + w/2, z]].forEach(([bw, bd, bx, bz]) => {
           const wMesh = new THREE.Mesh(new THREE.BoxGeometry(bw, wh, bd), wm);
-          wMesh.position.set(bx, wh / 2, bz); worldScaleGroup.add(wMesh);
+          wMesh.position.set(bx, wh / 2, bz); layers.alhudiBase.add(wMesh);
         });
       }
       addBund(-32.5, -47, 45, 44); addBund(-32.5, -2, 45, 34); addBund(-32.5, 46, 45, 46); addBund(-91.5, 50, 58, 38);
@@ -1561,10 +1567,20 @@ Coordinate mapping rules (1 unit = 1 meter):
         loadUserItems();
         if (!proj || proj.type === "builtin") {
           overlayMat.visible = false;
-          Object.keys(layers).forEach(k => { if (k !== "uploadedDxf") layers[k].visible = true; });
+          overlayPlane.scale.set(1, 1, 1);
+          document.getElementById("viewerNotice").style.display = "none";
+          Object.keys(layers).forEach(k => { if (k !== "uploadedDxf" && k !== "aiSceneGroup") layers[k].visible = true; });
           return;
         }
-        ["existingTanks", "futureTanks", "gantries", "buildings", "greenAreas", "earthing", "eseCones", "futureArea"].forEach(k => layers[k].visible = false);
+        ["alhudiBase", "existingTanks", "futureTanks", "gantries", "buildings", "greenAreas", "earthing", "eseCones", "futureArea"].forEach(k => layers[k].visible = false);
+        const vn = document.getElementById("viewerNotice");
+        const vnt = document.getElementById("viewerNoticeText");
+        if (proj.aiErrorMsg) {
+          vnt.textContent = "⚠️ " + proj.aiErrorMsg;
+          vn.style.display = "flex";
+        } else {
+          vn.style.display = "none";
+        }
         if (proj.payload && proj.payload.aiScene) {
           renderAiScene(proj.payload.aiScene);
           layers.aiSceneGroup.visible = true;
@@ -1572,7 +1588,16 @@ Coordinate mapping rules (1 unit = 1 meter):
             new THREE.TextureLoader().load(proj.payload.dataUrl, tex => { overlayMat.map = tex; overlayMat.opacity = 0.25; overlayMat.visible = true; overlayMat.needsUpdate = true; });
           }
         } else if (proj.payload && proj.payload.dataUrl) {
-          new THREE.TextureLoader().load(proj.payload.dataUrl, tex => { overlayMat.map = tex; overlayMat.opacity = 1; overlayMat.visible = true; overlayMat.needsUpdate = true; });
+          new THREE.TextureLoader().load(proj.payload.dataUrl, tex => {
+            const img = tex.image;
+            if (img && img.width && img.height) {
+              const aspect = img.width / img.height;
+              const baseAspect = 262 / 168;
+              if (aspect >= baseAspect) overlayPlane.scale.set(1, baseAspect / aspect, 1);
+              else overlayPlane.scale.set(aspect / baseAspect, 1, 1);
+            }
+            overlayMat.map = tex; overlayMat.opacity = 1; overlayMat.visible = true; overlayMat.needsUpdate = true;
+          });
         } else if (proj.payload && proj.payload.dxfText) {
           overlayMat.visible = false;
           const lines = proj.payload.dxfText.split(/\r?\n/), segs = [];
