@@ -481,6 +481,10 @@
         <div style="display:grid;gap:10px;">
           <input type="text" id="newProjName" class="ui-input" placeholder="اسم المشروع (اختياري — يُؤخذ من اسم الملف)" />
           <input type="file" id="newProjFile" accept=".pdf,.png,.jpg,.jpeg,.dxf" style="color:var(--text-muted);font-size:0.86rem;" />
+          <label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;font-weight:700;color:var(--text-main);cursor:pointer;">
+            <input type="checkbox" id="aiAuto3DCheck" checked style="width:16px;height:16px;accent-color:var(--accent);" />
+            <span>✨ تحليل وبناء مجسم 3D كامل تلقائياً بالذكاء الاصطناعي (Gemini Vision)</span>
+          </label>
           <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
             <button type="button" class="v-btn" id="cancelNewProjBtn">إلغاء</button>
             <button type="button" class="v-btn active" id="confirmNewProjBtn">استيراد وتجسيد 3D</button>
@@ -504,7 +508,8 @@
       <button class="v-btn back" id="backHomeBtn">← المشاريع</button>
       <div class="v-strips-wrap">
         <button class="strip-toggle" id="vViewsStripBtn" type="button">▾ زوايا العرض</button>
-        <button class="strip-toggle" id="vToggleCtrlBtn" type="button">▾ الطبقات والتحكم</button>
+        <button class="strip-toggle" id="vModelStripBtn" type="button">▾ النمذجة</button>
+        <button class="strip-toggle" id="vToggleCtrlBtn" type="button">▾ الطبقات</button>
       </div>
     </div>
 
@@ -518,6 +523,39 @@
         <button class="v-btn" id="vGantryBtn">التحميل</button>
         <button class="v-btn" id="vEarthBtn">التأريض والصواعق</button>
         <button class="v-btn" id="vAutoBtn">دوران تلقائي</button>
+      </div>
+    </div>
+
+    <!-- Collapsible Strip 3: Interactive 3D Modeling over any PDF/Image -->
+    <div class="strip-dropdown" id="vModelStrip">
+      <div class="ctrl-head">أدوات النمذجة فوق المخطط (تطوى تلقائياً بعد الاختيار)</div>
+      <div class="views-grid" style="margin-bottom:8px;">
+        <button class="v-btn active" id="modeViewBtn" type="button">تحديد / تدوير</button>
+        <button class="v-btn" id="modeTankBtn" type="button">+ خزان 3D</button>
+        <button class="v-btn" id="modeBldgBtn" type="button">+ مبنى 3D</button>
+        <button class="v-btn" id="modePipeBtn" type="button">+ ماسورة 3D</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:6px 10px;padding-top:8px;border-top:1px dashed var(--border);font-size:0.74rem;color:var(--text-muted);">
+        <label>اسم العنصر<input id="mName" class="ui-input" value="عنصر جديد" style="padding:4px 7px;font-size:0.76rem;margin-top:2px;" /></label>
+        <label>القطر / العرض (m)<input id="mDim1" class="ui-input" type="number" step="0.5" value="14" style="padding:4px 7px;font-size:0.76rem;margin-top:2px;" /></label>
+        <label>العمق / الارتفاع (m)<input id="mDim2" class="ui-input" type="number" step="0.5" value="12" style="padding:4px 7px;font-size:0.76rem;margin-top:2px;" /></label>
+        <label>ارتفاع الماسورة Z (m)<input id="mElev" class="ui-input" type="number" step="0.5" value="2" style="padding:4px 7px;font-size:0.76rem;margin-top:2px;" /></label>
+        <label>اللون / المادة
+          <select id="mColor" class="ui-input" style="padding:4px 6px;font-size:0.76rem;margin-top:2px;">
+            <option value="#f59e0b">ديزل / جاز</option>
+            <option value="#ef4444">بنزين / حريق</option>
+            <option value="#0284c7">مياه / أزرق</option>
+            <option value="#10b981">مبنى / أخضر</option>
+            <option value="#cbd5e1">مستقبلي / فضي</option>
+          </select>
+        </label>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <button class="v-btn" id="mExportJsonBtn" type="button">تصدير JSON</button>
+        <button class="v-btn" id="mImportJsonBtn" type="button">استيراد JSON</button>
+        <input type="file" id="mJsonFile" hidden accept=".json" />
+        <button class="v-btn" id="mClearBtn" type="button" style="border-color:rgba(239,68,68,0.55);color:#fca5a5;">مسح المضاف</button>
+        <button class="v-btn" id="mDoneBtn" type="button" style="margin-right:auto;border-color:var(--accent);">تم (طي)</button>
       </div>
     </div>
 
@@ -552,6 +590,7 @@
         <span class="chip-badge" id="inspStatus">—</span>
       </div>
       <div class="insp-grid" id="inspGrid"></div>
+      <button class="v-btn" id="inspDeleteBtn" type="button" style="display:none;margin-top:8px;width:100%;border-color:rgba(239,68,68,0.65);color:#fecaca;">حذف هذا العنصر</button>
     </div>
 
     <div class="v-footer">
@@ -586,6 +625,26 @@
             <div>🟢 ESE CONDUCTOR 50mm²</div>
             <div>⚫ MAIN EARTH BARE COPPER 50mm²</div>
           </div>
+        </div>
+      </div>
+      <div class="accordion-item">
+        <button class="accordion-trigger" type="button"><span>🤖 التحليل التلقائي بالذكاء الاصطناعي (Gemini AI)</span><span>▼</span></button>
+        <div class="accordion-panel">
+          <div style="margin-bottom:6px;line-height:1.45;">ضع مفتاح <strong>Gemini API Key</strong> مرة واحدة ليقوم التطبيق بقراءة أي ملف <strong>PDF</strong> واستخراج الخزانات والمباني والمنصات وبناء مجسم 3D كامل تلقائياً. يُحفظ المفتاح في جهازك فقط.</div>
+          <label style="display:block;margin-top:8px;color:var(--text-main);font-weight:700;">مفتاح Gemini API Key
+            <input type="password" id="geminiKeyInput" class="ui-input" placeholder="AIza..." style="margin-top:4px;direction:ltr;" />
+          </label>
+          <label style="display:block;margin-top:8px;color:var(--text-main);font-weight:700;">النموذج (Model)
+            <select id="geminiModelSelect" class="ui-input" style="margin-top:4px;direction:ltr;">
+              <option value="gemini-2.5-flash">gemini-2.5-flash (سريع ودقيق)</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro (أعلى دقة للرسومات المعقدة)</option>
+            </select>
+          </label>
+          <div style="display:flex;gap:6px;margin-top:10px;">
+            <button type="button" class="v-btn active" id="saveGeminiKeyBtn" style="flex:1;">حفظ المفتاح</button>
+            <button type="button" class="v-btn" id="clearGeminiKeyBtn" style="border-color:rgba(239,68,68,0.5);color:#fca5a5;">حذف</button>
+          </div>
+          <div id="aiKeyStatus" style="margin-top:6px;font-size:0.74rem;color:var(--accent-2);font-weight:700;"></div>
         </div>
       </div>
       <div class="accordion-item">
@@ -702,6 +761,99 @@
       }
     ];
 
+    // ---------- GEMINI AI SETTINGS (localStorage only) ----------
+    let geminiKey = "";
+    let geminiModel = "gemini-2.5-flash";
+    try {
+      geminiKey = localStorage.getItem("draw3d_gemini_key") || "";
+      geminiModel = localStorage.getItem("draw3d_gemini_model") || "gemini-2.5-flash";
+    } catch (e) {}
+
+    function syncAiUi() {
+      const kEl = document.getElementById("geminiKeyInput");
+      const mEl = document.getElementById("geminiModelSelect");
+      const stEl = document.getElementById("aiKeyStatus");
+      if (kEl) kEl.value = geminiKey;
+      if (mEl) mEl.value = geminiModel;
+      if (stEl) stEl.textContent = geminiKey ? "✅ المفتاح محفوظ وجاهز للتحليل التلقائي" : "⚠️ لم يتم إضافة مفتاح بعد";
+    }
+
+    document.getElementById("saveGeminiKeyBtn").addEventListener("click", () => {
+      geminiKey = (document.getElementById("geminiKeyInput").value || "").trim();
+      geminiModel = document.getElementById("geminiModelSelect").value || "gemini-2.5-flash";
+      try {
+        localStorage.setItem("draw3d_gemini_key", geminiKey);
+        localStorage.setItem("draw3d_gemini_model", geminiModel);
+      } catch (e) {}
+      syncAiUi();
+      showToast(geminiKey ? "تم حفظ مفتاح Gemini بنجاح" : "تم مسح المفتاح");
+    });
+    document.getElementById("clearGeminiKeyBtn").addEventListener("click", () => {
+      geminiKey = "";
+      try { localStorage.removeItem("draw3d_gemini_key"); } catch (e) {}
+      syncAiUi();
+      showToast("تم حذف المفتاح من الجهاز");
+    });
+
+    async function analyzeDepotDrawingWithGemini(dataUrl) {
+      const base64 = dataUrl.split(",")[1];
+      const mime = dataUrl.startsWith("data:image/jpeg") ? "image/jpeg" : "image/png";
+      const prompt = `You are a senior petroleum depot CAD/3D engineer. Analyze this depot site layout / piping / earthing drawing AND its legend/facilities table.
+Return ONLY valid JSON matching this exact structure (no markdown, no explanation):
+{
+  "projectName": "string",
+  "tanks": [
+    {"id": 1, "short": "T-01", "name": "Tank description", "cap": "2000 m3", "d": 15, "h": 14, "status": "حالي or مستقبلي", "x": -25, "z": 0, "future": false, "isFire": false, "bodyColor": "#0284c7", "stripeColor": "#ef4444"}
+  ],
+  "gantries": [
+    {"id": 18, "name": "Loading Gantry", "x": -80, "z": -40, "w": 6.5, "d": 25, "h": 6.2, "future": false}
+  ],
+  "buildings": [
+    {"id": 25, "name": "Building name", "short": "25 إدارة", "x": -115, "z": -55, "w": 11, "d": 15, "h": 5, "color": "#10b981"}
+  ],
+  "greenAreas": [
+    {"x": -105, "z": -35, "w": 16, "d": 12}
+  ],
+  "earthingRings": [
+    {"pts": [[-55,-70],[-10,-70],[-10,70],[-55,70],[-55,-70]], "color": "#ef4444"}
+  ],
+  "eseMasts": [
+    {"x": -105, "z": 50, "h": 25, "coneR": 32}
+  ]
+}
+Coordinate mapping rules (1 unit = 1 meter):
+- Map the drawing area onto X in [-125, 125] (left=negative, right=positive) and Z in [-78, 78] (top=negative, bottom=positive).
+- Extract ALL real tank diameters (d) and heights (h) and capacities (cap) from the project facilities list/legend when visible.
+- Use red (#dc2626) for fire water tanks, blue (#0284c7/#1d4ed8) for existing fuel tanks, light gray/cream (#e2e8f0/#fef3c7) for future tanks.
+- Never omit tanks or major buildings visible on the plan.`;
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(geminiModel)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{
+            parts: [
+              { text: prompt },
+              { inline_data: { mime_type: mime, data: base64 } }
+            ]
+          }],
+          generationConfig: {
+            responseMimeType: "application/json",
+            temperature: 0.1
+          }
+        })
+      });
+      if (!resp.ok) {
+        const errTxt = await resp.text().catch(() => "");
+        throw new Error(`API ${resp.status}: ${errTxt.slice(0, 140)}`);
+      }
+      const data = await resp.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+      return JSON.parse(cleaned);
+    }
+
     let activeTheme = "petroleum";
     try { const s = localStorage.getItem("draw3d_theme"); if (s && THEMES.some(t => t.id === s)) activeTheme = s; } catch (e) {}
 
@@ -811,13 +963,15 @@
 
       try {
         let payload = { ext, filename: file.name };
+        const wantAI = document.getElementById("aiAuto3DCheck").checked;
         if (ext === "pdf") {
           if (typeof pdfjsLib === "undefined") { statusEl.textContent = "تعذر تحميل قارئ PDF — جرّب رفع صورة PNG/JPG."; return; }
+          statusEl.textContent = "1/3 جاري تحويل صفحة PDF إلى صورة عالية الدقة...";
           pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
           const buf = await file.arrayBuffer();
           const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
           const page = await pdf.getPage(1);
-          const vp = page.getViewport({ scale: 1.8 });
+          const vp = page.getViewport({ scale: 2.0 });
           const canvas = document.createElement("canvas");
           canvas.width = vp.width; canvas.height = vp.height;
           await page.render({ canvasContext: canvas.getContext("2d"), viewport: vp }).promise;
@@ -825,17 +979,48 @@
         } else if (ext === "dxf") {
           payload.dxfText = await file.text();
         } else {
-          payload.dataUrl = URL.createObjectURL(file);
+          // Read image as dataURL so Gemini Vision API can analyze it directly
+          payload.dataUrl = await new Promise((res, rej) => {
+            const fr = new FileReader();
+            fr.onload = () => res(fr.result);
+            fr.onerror = rej;
+            fr.readAsDataURL(file);
+          });
         }
-        const newProj = { id: "proj_" + Date.now(), name: projName, subtitle: `${file.name} • مستورد`, type: "imported", badge: ext.toUpperCase(), payload };
+
+        let badge = ext.toUpperCase();
+        if (wantAI && payload.dataUrl && ext !== "dxf") {
+          if (!geminiKey) {
+            statusEl.textContent = "⚠️ أضف مفتاح Gemini API في الإعدادات أولاً لتفعيل البناء التلقائي (تم عرض المخطط كخلفية حالياً).";
+          } else {
+            statusEl.textContent = "2/3 جاري تحليل المخطط والجدول بـ Gemini Vision AI...";
+            const aiScene = await analyzeDepotDrawingWithGemini(payload.dataUrl);
+            payload.aiScene = aiScene;
+            badge = "AI 3D";
+            if (!customName && aiScene && aiScene.projectName) {
+              payload.detectedName = aiScene.projectName;
+            }
+            statusEl.textContent = "3/3 جاري بناء المجسم 3D الكامل...";
+          }
+        }
+
+        const finalName = customName || payload.detectedName || projName;
+        const newProj = {
+          id: "proj_" + Date.now(),
+          name: finalName,
+          subtitle: `${file.name} • ${payload.aiScene ? "مجسم 3D بالذكاء الاصطناعي" : "مستورد"}`,
+          type: "imported",
+          badge,
+          payload
+        };
         projects.push(newProj);
         document.getElementById("newProjName").value = "";
         fileInp.value = "";
         statusEl.textContent = "";
         addProjectForm.classList.remove("open");
         renderProjectsPage();
-        showToast(`تم استيراد (${projName}) بنجاح`);
-        openViewer("top", newProj);
+        showToast(payload.aiScene ? `تم تجسيد (${finalName}) تلقائياً بـ AI 3D` : `تم استيراد (${finalName})`);
+        openViewer(payload.aiScene ? "wide" : "top", newProj);
       } catch (e) {
         statusEl.textContent = "حدث خطأ أثناء قراءة الملف. جرّب ملفاً آخر أو صيغة PNG/JPG.";
       }
@@ -945,7 +1130,8 @@
       const layers = {
         existingTanks: new THREE.Group(), futureTanks: new THREE.Group(), gantries: new THREE.Group(),
         buildings: new THREE.Group(), greenAreas: new THREE.Group(), earthing: new THREE.Group(),
-        eseCones: new THREE.Group(), futureArea: new THREE.Group(), uploadedDxf: new THREE.Group()
+        eseCones: new THREE.Group(), futureArea: new THREE.Group(), uploadedDxf: new THREE.Group(),
+        userModels: new THREE.Group(), aiSceneGroup: new THREE.Group()
       };
       Object.values(layers).forEach(g => worldScaleGroup.add(g));
 
@@ -1092,23 +1278,159 @@
         const rect = renderer.domElement.getBoundingClientRect();
         ptr.x = ((e.clientX - rect.left) / rect.width) * 2 - 1; ptr.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
         raycaster.setFromCamera(ptr, camera);
-        const hits = raycaster.intersectObjects(clickable, false);
+        if (modelMode !== "view") {
+          const gHits = raycaster.intersectObjects([ground, overlayPlane], false);
+          if (!gHits.length) return;
+          const pt = gHits[0].point;
+          const name = document.getElementById("mName").value.trim() || (modelMode === "tank" ? "خزان" : modelMode === "bldg" ? "مبنى" : "ماسورة");
+          const d1 = parseFloat(document.getElementById("mDim1").value) || 14;
+          const d2 = parseFloat(document.getElementById("mDim2").value) || 12;
+          const elev = parseFloat(document.getElementById("mElev").value) || 2;
+          const color = document.getElementById("mColor").value || "#f59e0b";
+
+          if (modelMode === "tank" || modelMode === "bldg") {
+            userItems.push({ uid: "u_" + Date.now(), kind: modelMode, name, x: pt.x, z: pt.z, d1, d2, elev, color });
+            saveUserItems(); rebuildUserModels();
+            showToast(`تمت إضافة ${modelMode === "tank" ? "خزان" : "مبنى"} (${name})`);
+          } else if (modelMode === "pipe") {
+            if (!pipeStartPt) {
+              pipeStartPt = { x: pt.x, z: pt.z };
+              showToast("تم تحديد بداية الماسورة — اضغط نقطة النهاية");
+            } else {
+              userItems.push({ uid: "u_" + Date.now(), kind: "pipe", name, x: pipeStartPt.x, z: pipeStartPt.z, x2: pt.x, z2: pt.z, d1, d2, elev, color });
+              pipeStartPt = null;
+              saveUserItems(); rebuildUserModels();
+              showToast(`تم رسم الماسورة (${name}) بنجاح`);
+            }
+          }
+          return;
+        }
+
+        const hits = raycaster.intersectObjects([...clickable, ...userMeshes], false);
         const insp = document.getElementById("inspector");
+        const delBtn = document.getElementById("inspDeleteBtn");
         if (hits.length) {
           const d = hits[0].object.userData;
+          selectedUid = d.uid || null;
+          delBtn.style.display = selectedUid ? "block" : "none";
           document.getElementById("inspTitle").textContent = `${d.id}. ${d.name}`;
           document.getElementById("inspStatus").textContent = d.status || "—";
-          document.getElementById("inspGrid").innerHTML = `<div>السعة/المساحة: <strong>${d.cap}</strong></div><div>القطر: <strong>${typeof d.d === "number" ? d.d + " m" : d.d}</strong></div><div>الارتفاع: <strong>${typeof d.h === "number" ? d.h + " m" : d.h}</strong></div><div>المخطط: <strong>DW-008</strong></div>`;
+          document.getElementById("inspGrid").innerHTML = `<div>السعة/المساحة: <strong>${d.cap}</strong></div><div>القطر: <strong>${typeof d.d === "number" ? d.d + " m" : d.d}</strong></div><div>الارتفاع: <strong>${typeof d.h === "number" ? d.h + " m" : d.h}</strong></div><div>المشروع: <strong>${activeProjectKey === "alhudi_dw008" ? "DW-008" : "مستورد"}</strong></div>`;
           insp.classList.add("show");
-        } else insp.classList.remove("show");
+        } else {
+          selectedUid = null; delBtn.style.display = "none"; insp.classList.remove("show");
+        }
       });
 
       const vViewsStrip = document.getElementById("vViewsStrip"), vViewsStripBtn = document.getElementById("vViewsStripBtn");
+      const vModelStrip = document.getElementById("vModelStrip"), vModelStripBtn = document.getElementById("vModelStripBtn");
       const vControls = document.getElementById("vControls"), vToggleCtrlBtn = document.getElementById("vToggleCtrlBtn");
-      function closeViewerStrips() { vViewsStrip.classList.remove("open"); vViewsStripBtn.classList.remove("open"); vControls.classList.remove("open"); vToggleCtrlBtn.classList.remove("open"); }
+      function closeViewerStrips() {
+        vViewsStrip.classList.remove("open"); vViewsStripBtn.classList.remove("open");
+        vModelStrip.classList.remove("open"); vModelStripBtn.classList.remove("open");
+        vControls.classList.remove("open"); vToggleCtrlBtn.classList.remove("open");
+      }
       vViewsStripBtn.addEventListener("click", () => { const w = !vViewsStrip.classList.contains("open"); closeViewerStrips(); if (w) { vViewsStrip.classList.add("open"); vViewsStripBtn.classList.add("open"); } });
+      vModelStripBtn.addEventListener("click", () => { const w = !vModelStrip.classList.contains("open"); closeViewerStrips(); if (w) { vModelStrip.classList.add("open"); vModelStripBtn.classList.add("open"); } });
       vToggleCtrlBtn.addEventListener("click", () => { const w = !vControls.classList.contains("open"); closeViewerStrips(); if (w) { vControls.classList.add("open"); vToggleCtrlBtn.classList.add("open"); } });
       document.getElementById("vDoneCtrlBtn").addEventListener("click", closeViewerStrips);
+      document.getElementById("mDoneBtn").addEventListener("click", closeViewerStrips);
+
+      // ---- INTERACTIVE MODELING STATE (per project, auto-saved to localStorage) ----
+      let activeProjectKey = "alhudi_dw008";
+      let modelMode = "view"; // view | tank | bldg | pipe
+      let pipeStartPt = null;
+      let userItems = []; // [{uid, kind, name, x, z, d1, d2, elev, color, x2, z2}]
+      let selectedUid = null;
+      const userMeshes = [];
+
+      function saveUserItems() {
+        try { localStorage.setItem("draw3d_items_" + activeProjectKey, JSON.stringify(userItems)); } catch (e) {}
+      }
+      function loadUserItems() {
+        try {
+          const raw = localStorage.getItem("draw3d_items_" + activeProjectKey);
+          userItems = raw ? JSON.parse(raw) : [];
+        } catch (e) { userItems = []; }
+        rebuildUserModels();
+      }
+      function rebuildUserModels() {
+        while (layers.userModels.children.length) layers.userModels.remove(layers.userModels.children[0]);
+        userMeshes.length = 0;
+        userItems.forEach(it => {
+          const col = new THREE.Color(it.color || "#f59e0b");
+          if (it.kind === "tank") {
+            const r = Math.max(1, it.d1 / 2), h = Math.max(1, it.d2);
+            const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 32), new THREE.MeshStandardMaterial({ color: col, metalness: 0.35, roughness: 0.38 }));
+            m.position.set(it.x, h / 2 + 0.25, it.z);
+            m.userData = { id: "مضاف", name: it.name, cap: `خزان D=${it.d1}m`, d: it.d1, h: it.d2, status: "مضاف يدوياً", uid: it.uid };
+            layers.userModels.add(m); userMeshes.push(m);
+          } else if (it.kind === "bldg") {
+            const w = Math.max(2, it.d1), h = Math.max(1.5, it.d2);
+            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, w * 0.7), new THREE.MeshStandardMaterial({ color: col, roughness: 0.6 }));
+            m.position.set(it.x, h / 2 + 0.25, it.z);
+            m.userData = { id: "مضاف", name: it.name, cap: `${w}×${(w*0.7).toFixed(1)} m`, d: w, h, status: "مضاف يدوياً", uid: it.uid };
+            layers.userModels.add(m); userMeshes.push(m);
+          } else if (it.kind === "pipe" && it.x2 !== undefined) {
+            const y = Math.max(0.5, it.elev || 2);
+            const v1 = new THREE.Vector3(it.x, y, it.z);
+            const v2 = new THREE.Vector3(it.x2, y, it.z2);
+            const dist = v1.distanceTo(v2);
+            if (dist < 0.2) return;
+            const pr = Math.max(0.35, Math.min(1.5, (it.d1 || 1) * 0.12));
+            const m = new THREE.Mesh(new THREE.CylinderGeometry(pr, pr, dist, 14), new THREE.MeshStandardMaterial({ color: col, metalness: 0.45, roughness: 0.3 }));
+            m.position.copy(v1).add(v2).multiplyScalar(0.5);
+            m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), v2.clone().sub(v1).normalize());
+            m.userData = { id: "مضاف", name: it.name, cap: `طول ${dist.toFixed(1)} m`, d: `Z=${y}m`, h: "ماسورة", status: "مضاف يدوياً", uid: it.uid };
+            layers.userModels.add(m); userMeshes.push(m);
+          }
+        });
+      }
+
+      function setModelMode(m) {
+        modelMode = m; pipeStartPt = null;
+        const map = { view: "modeViewBtn", tank: "modeTankBtn", bldg: "modeBldgBtn", pipe: "modePipeBtn" };
+        Object.entries(map).forEach(([k, id]) => document.getElementById(id).classList.toggle("active", k === m));
+        closeViewerStrips();
+        if (m === "tank") showToast("اضغط فوق المخطط لوضع الخزان 3D");
+        else if (m === "bldg") showToast("اضغط فوق المخطط لوضع المبنى 3D");
+        else if (m === "pipe") showToast("اضغط نقطة البداية ثم نقطة النهاية لرسم الماسورة 3D");
+        else showToast("وضع التحديد والتدوير");
+      }
+      document.getElementById("modeViewBtn").addEventListener("click", () => setModelMode("view"));
+      document.getElementById("modeTankBtn").addEventListener("click", () => setModelMode("tank"));
+      document.getElementById("modeBldgBtn").addEventListener("click", () => setModelMode("bldg"));
+      document.getElementById("modePipeBtn").addEventListener("click", () => setModelMode("pipe"));
+
+      document.getElementById("mClearBtn").addEventListener("click", () => {
+        userItems = []; saveUserItems(); rebuildUserModels();
+        document.getElementById("inspector").classList.remove("show");
+        closeViewerStrips(); showToast("تم مسح العناصر المضافة لهذا المشروع");
+      });
+      document.getElementById("mExportJsonBtn").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(userItems, null, 2)], { type: "application/json" });
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `DRAW3D_${activeProjectKey}.json`; a.click();
+        closeViewerStrips(); showToast("تم تصدير ملف العناصر JSON");
+      });
+      const mJsonFile = document.getElementById("mJsonFile");
+      document.getElementById("mImportJsonBtn").addEventListener("click", () => mJsonFile.click());
+      mJsonFile.addEventListener("change", async e => {
+        const f = e.target.files[0]; if (!f) return;
+        try {
+          const data = JSON.parse(await f.text());
+          if (Array.isArray(data)) { userItems = data; saveUserItems(); rebuildUserModels(); showToast(`تم استيراد ${data.length} عنصر 3D`); }
+        } catch (err) { showToast("ملف JSON غير صالح"); }
+        mJsonFile.value = ""; closeViewerStrips();
+      });
+
+      document.getElementById("inspDeleteBtn").addEventListener("click", () => {
+        if (!selectedUid) return;
+        userItems = userItems.filter(it => it.uid !== selectedUid);
+        saveUserItems(); rebuildUserModels();
+        selectedUid = null;
+        document.getElementById("inspector").classList.remove("show");
+        showToast("تم حذف العنصر");
+      });
 
       function setPreset(name) {
         const presets = {
@@ -1141,15 +1463,72 @@
         vFileInput.value = "";
       });
 
+      function renderAiScene(ai) {
+        const g = layers.aiSceneGroup;
+        (ai.greenAreas || []).forEach(ga => {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(ga.w || 14, 0.2, ga.d || 12), new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.9 }));
+          m.position.set(ga.x || 0, 0.2, ga.z || 0); g.add(m);
+        });
+        (ai.tanks || []).forEach(t => {
+          const d = Math.max(2, Number(t.d) || 14), h = Math.max(2, Number(t.h) || 12), r = d / 2;
+          const bodyCol = new THREE.Color(t.bodyColor || (t.isFire ? "#dc2626" : t.future ? "#cbd5e1" : "#0284c7"));
+          const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 32), new THREE.MeshStandardMaterial({ color: bodyCol, metalness: 0.35, roughness: 0.38, transparent: !!t.future, opacity: t.future ? 0.82 : 1 }));
+          body.position.set(t.x || 0, h / 2 + 0.28, t.z || 0);
+          body.userData = { id: t.id || "—", name: t.name || t.short || "Tank", cap: t.cap || "—", d, h, status: t.status || (t.future ? "مستقبلي" : "حالي"), uid: null };
+          g.add(body); clickable.push(body);
+          const roof = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.1, r + 0.1, 0.5, 32), new THREE.MeshStandardMaterial({ color: 0xe2e8f0 }));
+          roof.position.set(t.x || 0, h + 0.5, t.z || 0); g.add(roof);
+          if (t.stripeColor) {
+            const st = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.12, r + 0.12, 0.85, 32), new THREE.MeshStandardMaterial({ color: new THREE.Color(t.stripeColor) }));
+            st.position.set(t.x || 0, h * 0.7 + 0.28, t.z || 0); g.add(st);
+          }
+        });
+        (ai.gantries || []).forEach(gn => {
+          const w = gn.w || 6.5, d = gn.d || 24, h = gn.h || 6.2;
+          const cap = new THREE.Mesh(new THREE.BoxGeometry(w, 0.7, d), new THREE.MeshStandardMaterial({ color: gn.future ? 0x64748b : 0x1e3a8a, metalness: 0.4, roughness: 0.35 }));
+          cap.position.set(gn.x || 0, h, gn.z || 0);
+          cap.userData = { id: gn.id || "—", name: gn.name || "Gantry", cap: "منصة تحميل", d: "—", h, status: gn.future ? "مستقبلي" : "حالي" };
+          g.add(cap); clickable.push(cap);
+        });
+        (ai.buildings || []).forEach(b => {
+          const w = b.w || 10, d = b.d || 8, h = b.h || 4.5;
+          const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: new THREE.Color(b.color || "#10b981"), roughness: 0.6 }));
+          m.position.set(b.x || 0, h / 2 + 0.2, b.z || 0);
+          m.userData = { id: b.id || "—", name: b.name || "Building", cap: `${w}×${d} m`, d: "—", h, status: "حالي" };
+          g.add(m); clickable.push(m);
+        });
+        (ai.earthingRings || []).forEach(er => {
+          if (!Array.isArray(er.pts) || er.pts.length < 2) return;
+          const pts = er.pts.map(([x, z]) => new THREE.Vector3(x, 0.4, z));
+          g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: new THREE.Color(er.color || "#ef4444") })));
+        });
+        (ai.eseMasts || []).forEach(em => {
+          const h = em.h || 24, r = em.coneR || 30;
+          const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, h, 10), new THREE.MeshStandardMaterial({ color: 0xef4444 }));
+          mast.position.set(em.x || 0, h / 2, em.z || 0); g.add(mast);
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 30, 1, true), new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false }));
+          cone.position.set(em.x || 0, h / 2, em.z || 0); g.add(cone);
+        });
+      }
+
       function loadProject(proj) {
         while (layers.uploadedDxf.children.length) layers.uploadedDxf.remove(layers.uploadedDxf.children[0]);
+        while (layers.aiSceneGroup.children.length) layers.aiSceneGroup.remove(layers.aiSceneGroup.children[0]);
+        activeProjectKey = (proj && proj.id) ? proj.id : "alhudi_dw008";
+        loadUserItems();
         if (!proj || proj.type === "builtin") {
           overlayMat.visible = false;
           Object.keys(layers).forEach(k => { if (k !== "uploadedDxf") layers[k].visible = true; });
           return;
         }
         ["existingTanks", "futureTanks", "gantries", "buildings", "greenAreas", "earthing", "eseCones", "futureArea"].forEach(k => layers[k].visible = false);
-        if (proj.payload && proj.payload.dataUrl) {
+        if (proj.payload && proj.payload.aiScene) {
+          renderAiScene(proj.payload.aiScene);
+          layers.aiSceneGroup.visible = true;
+          if (proj.payload.dataUrl) {
+            new THREE.TextureLoader().load(proj.payload.dataUrl, tex => { overlayMat.map = tex; overlayMat.opacity = 0.25; overlayMat.visible = true; overlayMat.needsUpdate = true; });
+          }
+        } else if (proj.payload && proj.payload.dataUrl) {
           new THREE.TextureLoader().load(proj.payload.dataUrl, tex => { overlayMat.map = tex; overlayMat.opacity = 1; overlayMat.visible = true; overlayMat.needsUpdate = true; });
         } else if (proj.payload && proj.payload.dxfText) {
           overlayMat.visible = false;
@@ -1211,6 +1590,7 @@
 
     renderCards();
     applyTheme(activeTheme);
+    syncAiUi();
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
