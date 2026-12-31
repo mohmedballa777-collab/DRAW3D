@@ -667,7 +667,7 @@
 
     <div class="v-footer">
       <span style="color:var(--accent);">منظومة المستقبل</span>
-      <span style="direction:ltr;">DRAW3D</span>
+      <span style="direction:ltr;">DRAW3D <small style="opacity:0.65;font-weight:600;">v10</small></span>
     </div>
   </section>
 
@@ -2202,7 +2202,13 @@ Coordinate mapping rules (1 unit = 1 meter):
     applyTheme(activeTheme);
     syncAiUi();
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+      let swReloading = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (!swReloading) { swReloading = true; location.reload(); }
+      });
+      navigator.serviceWorker.register("./sw.js?v=10", { updateViaCache: "none" })
+        .then((reg) => { reg.update().catch(() => {}); })
+        .catch(() => {});
     }
   </script>
 </body>
